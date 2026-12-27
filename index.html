@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shadow Combat • Ember Pass</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        height: 100dvh;
+        background: #080810;
+        color: #fff1d9;
+        font:
+          700 16px Barlow,
+          sans-serif;
+      }
+      main {
+        position: relative;
+        container-type: inline-size;
+        width: min(100vw, 177.777vh);
+        aspect-ratio: 16/9;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      #arena,
+      canvas,
+      .screen {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        cursor: pointer;
+        background: #181720b8;
+        color: inherit;
+        font: inherit;
+        border: 1px solid #ffffff47;
+        padding: 0;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: #fff2cd;
+        color: white;
+        outline: none;
+        box-shadow: 0 0 0 1px #fff2cd;
+      }
+      .screen {
+        font-size: 1.15cqw;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      #home {
+        padding: 5.6cqw 0 0 7cqw;
+      }
+      .tag {
+        display: flex;
+        align-items: center;
+        gap: 1cqw;
+        font-size: 1.09cqw;
+        letter-spacing: 0.27em;
+        color: #ffab72;
+      }
+      .tag:before {
+        content: '';
+        width: 3cqw;
+        height: 0.24cqw;
+        background: #ff4c32;
+      }
+      h1,
+      h2 {
+        font:
+          italic 900 12.2cqw/0.79 'Barlow Condensed',
+          sans-serif;
+        letter-spacing: -0.012em;
+        margin: 1.4cqw 0 2.8cqw -0.55cqw;
+      }
+      h1 span {
+        color: #ff4b30;
+        display: block;
+      }
+      small {
+        font-size: 1cqw;
+        color: #c9bdb6;
+        letter-spacing: 0.19em;
+      }
+      #levels {
+        display: flex;
+        width: 32cqw;
+        gap: 0.6cqw;
+        margin: 0.85cqw 0 1.2cqw;
+      }
+      #levels button {
+        width: 33%;
+        height: 3.5cqw;
+      }
+      #levels [aria-pressed='true'] {
+        background: #fa4c3024;
+        border: 2px solid #ff573d;
+        color: #ff926b;
+      }
+      .primary {
+        display: block;
+        background: #ff4b30;
+        border: none;
+        color: #100f19;
+        width: 32cqw;
+        font:
+          italic 900 2.45cqw/5cqw 'Barlow Condensed',
+          sans-serif;
+        letter-spacing: 0.045em;
+        clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+      }
+      .primary:hover,
+      .primary:focus-visible {
+        color: #100f19;
+        background: #fff0cd;
+      }
+      .primary:after {
+        content: ' »';
+        margin-left: 1cqw;
+      }
+      #record {
+        margin-top: 1.65cqw;
+        font-size: 1cqw;
+        letter-spacing: 0.14em;
+        color: #ddc8bc;
+      }
+      #tools {
+        position: absolute;
+        right: 2.2cqw;
+        top: 2cqw;
+        display: flex;
+        gap: 0.65cqw;
+        font-size: 1.03cqw;
+      }
+      #tools button {
+        padding: 0.8cqw 1.1cqw;
+        background: #110f19df;
+      }
+      #modal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        background: #0c0914da;
+        text-align: center;
+      }
+      h2 {
+        font-size: 8cqw;
+        margin: 1.8cqw 0;
+      }
+      p {
+        margin: 0 0 2.3cqw;
+        color: #ffbf96;
+        line-height: 1.8;
+      }
+      #back {
+        margin-top: 1.2cqw;
+        padding: 1cqw 2cqw;
+      }
+      #keys {
+        position: absolute;
+        bottom: 1.7cqw;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1cqw;
+        text-transform: uppercase;
+        gap: 1.48cqw;
+        letter-spacing: 0.06em;
+      }
+      kbd {
+        display: inline-block;
+        background: #302632;
+        padding: 0.38cqw 0.54cqw;
+        border: 1px solid #74606b;
+        border-radius: 0.3cqw;
+        font: inherit;
+        margin-right: 0.45cqw;
+      }
+      #tools.playing {
+        top: 47.6cqw;
+        right: 50%;
+        transform: translateX(50%);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="arena"></div>
+      <section id="home" class="screen">
+        <div class="tag">Single player • Ember Pass</div>
+        <h1>Shadow<span>Combat</span></h1>
+        <small>CPU difficulty</small>
+        <div id="levels"><button>Easy</button><button>Normal</button><button>Hard</button></div>
+        <button class="primary" id="start">Start fight</button>
+        <div id="record"></div>
+      </section>
+      <section class="screen" id="modal" hidden>
+        <div id="label" class="tag"></div>
+        <h2></h2>
+        <p></p>
+        <button class="primary" id="resume"></button>
+        <button id="back">Main menu</button>
+      </section>
+      <div id="tools">
+        <button id="help">Controls</button><button id="sound">Sound on</button
+        ><button hidden id="pause">Ⅱ Pause</button>
+      </div>
+      <div id="keys" hidden>
+        <span><kbd>A D</kbd>Move</span><span><kbd>W</kbd>Jump</span><span><kbd>S</kbd>Duck</span
+        ><span><kbd>F</kbd>Punch</span><span><kbd>G</kbd>Kick</span><span><kbd>H</kbd>Block</span
+        ><span><kbd>Space</kbd>Dodge</span><span><kbd>R</kbd>Special</span
+        ><span><kbd>Esc</kbd>Pause</span>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
