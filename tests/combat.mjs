@@ -106,3 +106,43 @@ test('V2 eclipse requires low health and can only be used once', () => {
   a.power = 100
   assert.equal(a.control(cmd, true), undefined)
 })
+
+test('V3 speed and force differ for heavy and agile fighters', () => {
+  const tank = new Fighter(3),
+    ninja = new Fighter(4)
+  assert.ok(tank.speed(1) < ninja.speed(1))
+  assert.ok(tank.profile.force > ninja.profile.force)
+})
+test('V3 six unique specials register damage', () => {
+  const names = new Set()
+  for (let id = 0; id < 6; id++) {
+    const a = new Fighter(id),
+      b = new Fighter()
+    a.power = 100
+    a.control({ walk: 0, move: 'special' }, true)
+    a.tick(0.33)
+    names.add(strike(a, b, 100, 0))
+    assert.equal(b.hp, 100 - a.profile.damage)
+    if (id === 4) assert.equal(a.stamina, 90)
+    if (id === 5) assert.equal(b.stamina, 65)
+  }
+  assert.equal(names.size, 6)
+})
+test('V3 Raiden breaks a full guard and Akira strikes from a distance', () => {
+  for (const id of [2, 3]) {
+    const a = new Fighter(id),
+      b = new Fighter()
+    b.guard = id === 3
+    a.power = 100
+    a.control({ walk: 0, move: 'special' }, true)
+    a.tick(0.34)
+    assert.equal(strike(a, b, id === 2 ? 275 : 105, 0), id === 2 ? 'BLADE STORM' : 'GUARD BREAK')
+  }
+})
+test('V3 AI notices repetition and forgets distant moves', () => {
+  const ai = new Brain()
+  for (let i = 0; i < 3; i++) ai.observe('punch')
+  assert.ok(ai.repeated('punch'))
+  for (let i = 0; i < 6; i++) ai.observe('kick')
+  assert.ok(!ai.repeated('punch'))
+})

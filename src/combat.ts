@@ -1,4 +1,5 @@
-// V2. Durations are in seconds, distances in arena pixels.
+import { roster } from './roster.ts'
+// V3. Durations are in seconds, distances in arena pixels.
 type Style = 'punch' | 'kick' | 'power' | 'dash'
 function move(
   style: Style,
@@ -38,6 +39,10 @@ export type Command = {
 }
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 export class Fighter {
+  profile: (typeof roster)[number]
+  constructor(id = 0) {
+    this.profile = roster[id]
+  }
   hp = 100
   stamina = 100
   power = 0
@@ -77,7 +82,8 @@ export class Fighter {
       this.action.time += dt
       if (this.action.time >= moves[this.action.type].duration) this.action = undefined
     }
-    if (!this.delay && !this.guard && !this.action) this.stamina = Math.min(100, this.stamina + 24 * dt)
+    if (!this.delay && !this.guard && !this.action)
+      this.stamina = Math.min(100, this.stamina + this.profile.regen * dt)
   }
   control(cmd: Command, ground: boolean) {
     this.guard = this.low = false
@@ -130,12 +136,12 @@ export class Fighter {
         time > moves[type].wind - 0.13 &&
         time < moves[type].wind + 0.06
       )
-        return 610
+        return type === 'special' ? this.profile.lunge : 610
       if (type === 'airKick' || type === 'airPunch') return 245
       if (['cross', 'flurry', 'roundhouse'].includes(type) && time < 0.13) return 260
       return time < 0.1 ? 75 : 0
     }
-    return this.guard || this.low ? 0 : walk * 280
+    return this.guard || this.low ? 0 : walk * this.profile.speed
   }
 }
 export function strike(a: Fighter, b: Fighter, distance: number, dy: number) {
@@ -143,7 +149,12 @@ export function strike(a: Fighter, b: Fighter, distance: number, dy: number) {
   if (!hit || hit.spent || a.stun) return
   const k = hit.type,
     m = moves[k]
-  if (m.style === 'dash' || hit.time < m.wind || hit.time > m.wind + m.active || distance > m.reach)
+  if (
+    m.style === 'dash' ||
+    hit.time < m.wind ||
+    hit.time > m.wind + m.active ||
+    distance > (k === 'special' ? a.profile.reach : m.reach)
+  )
     return
   if (
     Math.abs(dy) >
@@ -163,18 +174,30 @@ export function strike(a: Fighter, b: Fighter, distance: number, dy: number) {
     a.push = -90
     return 'PERFECT PARRY'
   }
-  const broken = b.guard && b.stamina < m.damage * 1.45
+  const special = k === 'special'
+  const base = special
+    ? a.profile.damage
+    : k === 'ultimate'
+      ? m.damage
+      : Math.round(m.damage * a.profile.force)
+  const guardCost = special && a.profile.name === 'Raiden' ? 105 : base * 1.45
+  const broken = b.guard && b.stamina < guardCost
   if (b.guard) {
-    b.stamina = Math.max(0, b.stamina - m.damage * 1.45)
+    b.stamina = Math.max(0, b.stamina - guardCost)
     b.delay = 0.45
   }
   const blocked = b.guard && !broken
   const counter = a.counter > 0 && !blocked
-  const damage = blocked ? 1 : m.damage + (counter ? 6 : 0)
+  const damage = blocked ? 1 : base + (counter ? 6 : 0)
   b.hp = Math.max(0, b.hp - damage)
   b.flash = 0.1
   b.push = blocked ? -150 : m.style === 'power' ? -870 : k === 'punch' || k === 'cross' ? -160 : -360
   if (!blocked) {
+    if (special && a.profile.name === 'Yoru') a.stamina = Math.min(100, a.stamina + 30)
+    if (special && a.profile.name === 'Kuro') {
+      b.stamina = Math.max(0, b.stamina - 35)
+      b.delay = 0.8
+    }
     b.stun = broken ? 0.8 : k === 'sweep' ? 0.62 : k === 'punch' || k === 'cross' ? 0.28 : 0.37
     if (k === 'sweep') b.fall = 0.55
     b.action = undefined
@@ -199,7 +222,9 @@ export function strike(a: Fighter, b: Fighter, distance: number, dy: number) {
         : k === 'flurry' || k === 'roundhouse'
           ? '3 HIT • ' + m.name
           : m.style === 'power' || k === 'uppercut' || k === 'sweep' || k === 'airKick'
-            ? m.name
+            ? special
+              ? a.profile.special.toUpperCase()
+              : m.name
             : a.streak > 1
               ? a.streak + ' HIT COMBO'
               : '−' + damage
@@ -208,32 +233,68 @@ export function winner(player: number, cpu: number) {
   return player === cpu ? -1 : player > cpu ? 0 : 1
 }
 
+// Observe only committed moves. Repeated attacks influence the next few decisions.
 export class Brain {
   wait = 0
   command: Command = { walk: 1 }
+  history: Move[] = []
+  observe(move: Move) {
+    if (moves[move].style === 'dash') return
+    this.history.push(move)
+    if (this.history.length > 6) this.history.shift()
+  }
+  repeated(move: Move) {
+    return this.history.filter((x) => x === move).length >= 3
+  }
   think(dt: number, level: number, me: Fighter, other: Fighter, d: number): Command {
     this.wait -= dt
     if (this.wait > 0) return this.command
-    this.wait = [0.42, 0.26, 0.15][level] * (0.85 + Math.random() * 0.5)
-    const r = Math.random()
+    this.wait = [0.44, 0.28, 0.18, 0.14, 0.108][level] * (0.85 + Math.random() * 0.4)
+    const r = Math.random(),
+      attack = other.action
+    const threat = attack && !attack.spent && moves[attack.type].style !== 'dash' && d < 190
+    const predict = level >= 2 && attack && this.repeated(attack.type)
     let cmd: Command = { walk: 0 }
-    if (d > 150)
-      cmd = { walk: 1, jump: d > 315 && r < 0.09, move: d > 330 && r > 0.88 ? 'dash' : undefined }
-    else if (me.stamina < 13 || r < 0.08) cmd = { walk: -1 }
-    else if (other.action && r < [0.16, 0.4, 0.62][level])
-      cmd = r < 0.15 ? { walk: 0, move: 'dodge' } : { walk: 0, guard: true }
-    else if (r < [0.46, 0.66, 0.84][level] && (!me.action || me.sequence)) {
+    if (me.stun || (me.action && !me.sequence)) return (this.command = cmd)
+    if (d > 330) cmd = { walk: 1, jump: r < 0.08, move: r > 0.75 ? 'dash' : undefined }
+    else if (me.stamina < 15) cmd = { walk: -1 }
+    else if (threat && r < [0.12, 0.32, 0.46, 0.58, 0.69][level] + (predict ? 0.2 : 0)) {
+      const timing = moves[attack.type].wind - attack.time
+      if (predict && attack.type === 'punch' && r < 0.35) cmd.low = true
+      else if (r < 0.14) cmd.move = 'dodge'
+      else {
+        cmd.guard = true
+        cmd.parry = level >= 3 && timing < 0.133 && timing > -0.04 && Math.random() < 0.48
+      }
+    } else if (
+      me.power === 100 &&
+      d < 267 &&
+      me.hp <= 35 &&
+      !me.usedUltimate &&
+      me.stamina >= 30 &&
+      level >= 2
+    )
+      cmd.move = 'ultimate'
+    else if (me.power === 100 && me.stamina >= 40 && d < me.profile.reach + me.profile.lunge * 0.11)
+      cmd.move = 'special'
+    else if (d > 150) cmd.walk = 1
+    else if (
+      level >= 2 &&
+      attack &&
+      attack.time > moves[attack.type].wind + moves[attack.type].active
+    ) {
+      cmd.move = d < 115 ? 'punch' : 'kick'
+    } else if (r < [0.48, 0.66, 0.81, 0.88, 0.95][level] || me.counter || me.sequence) {
       cmd.move =
-        me.power === 100 && me.stamina >= 40
-          ? 'special'
-          : me.sequence === 1
-            ? 'punch'
-            : d > 112 || Math.random() < 0.4
-              ? 'kick'
-              : 'punch'
-      cmd.low = !me.sequence && level > 0 && Math.random() < 0.2
-    } else cmd = { walk: d > 105 ? 1 : 0, guard: d < 105 && r > 0.87 }
-    this.command = { walk: cmd.walk, guard: cmd.guard }
+        me.sequence === 1
+          ? 'punch'
+          : d > 112 || Math.random() < (me.profile.name === 'Ren' ? 0.65 : 0.37)
+            ? 'kick'
+            : 'punch'
+      cmd.low = !me.sequence && level > 0 && (other.low || Math.random() < 0.18)
+      if (level >= 2 && other.guard && me.stamina >= 20) cmd.move = 'kick'
+    } else cmd = { walk: d > 105 ? 1 : 0, guard: d < 105 && r > 0.88 }
+    this.command = { walk: cmd.walk, guard: cmd.guard, low: cmd.low }
     return cmd
   }
 }

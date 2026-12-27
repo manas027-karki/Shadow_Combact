@@ -2,7 +2,8 @@ import Phaser from 'phaser'
 import '@fontsource/barlow-condensed/latin-900-italic.css'
 import '@fontsource/barlow/latin-700.css'
 import { Brain, Fighter, clamp, strike, winner, type Command, type Move } from './combat'
-import { landscape, drawFighter } from './art'
+import { roster, stages } from './roster'
+import { landscape, drawFighter, paintStage, weather } from './art'
 import { effect, unlock } from './sound'
 
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!
@@ -10,10 +11,10 @@ const home = $('#home'),
   modal = $('#modal'),
   tools = $('#tools'),
   keys = $('#keys')
-const levels = ['Easy', 'Normal', 'Hard']
+const levels = ['Easy', 'Normal', 'Hard', 'Expert', 'Nightmare']
 const colors = ['#38ebd2', '#ff593e']
 const names = ['KAI', 'REN']
-const prefs = { level: 1, sound: true, wins: 0, losses: 0, best: 0, run: 0 }
+const prefs = { pick: [0, 1], stage: 0, level: 1, sound: true, wins: 0, losses: 0, best: 0, run: 0 }
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('shadowCombat.v1') || '{}'))
 } catch {}
@@ -22,7 +23,7 @@ function save() {
     localStorage.setItem('shadowCombat.v1', JSON.stringify(prefs))
   } catch {}
 }
-type Phase = 'menu' | 'intro' | 'live' | 'over' | 'result'
+type Phase = 'select' | 'menu' | 'intro' | 'live' | 'over' | 'result'
 type Body = Phaser.Physics.Arcade.Body
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string }
 class Arena extends Phaser.Scene {
@@ -45,10 +46,26 @@ class Arena extends Phaser.Scene {
   sparks: Particle[] = []
   notes: { x: number; y: number; text: string; life: number }[] = []
   create() {
-    for (const name of ['menu', 'stage', 'actors']) {
+    for (const name of ['menu', ...stages, 'actors']) {
       const tex = this.textures.createCanvas(name, 1200, 675)!
       if (name === 'actors') this.surface = tex.context
-      else landscape(tex.context, name === 'menu')
+      else if (name === 'menu') landscape(tex.context, true)
+      else {
+        const n = stages.indexOf(name)
+        paintStage(tex.context, n)
+        const button = document.createElement('button')
+        button.innerHTML = '<span>' + name + '</span>'
+        const thumb = document.createElement('canvas')
+        thumb.width = 300
+        thumb.height = 169
+        thumb.getContext('2d')!.drawImage(tex.context.canvas, 0, 0, 300, 169)
+        button.style.backgroundImage = 'url(' + thumb.toDataURL() + ')'
+        button.onclick = () => {
+          prefs.stage = n
+          this.select()
+        }
+        $('#stages').append(button)
+      }
       tex.refresh()
     }
     this.bg = this.add.image(0, 0, 'menu').setOrigin(0)
@@ -74,7 +91,15 @@ class Arena extends Phaser.Scene {
     document
       .querySelectorAll<HTMLButtonElement>('#levels button')
       .forEach((b, i) => (b.onclick = () => choose(i)))
-    $('#start').onclick = () => this.startMatch()
+    $('#start').onclick = () => this.select()
+    $('#cancel').onclick = () => this.menu()
+    $('#go').onclick = () => this.startMatch()
+    $('#random').onclick = () => {
+      const a = Math.floor(Math.random() * roster.length)
+      prefs.pick = [a, (a + 1 + Math.floor(Math.random() * (roster.length - 1))) % roster.length]
+      prefs.stage = Math.floor(Math.random() * stages.length)
+      this.select()
+    }
     $('#back').onclick = () => this.menu()
     $('#help').onclick = () => this.dialog('help')
     $('#pause').onclick = () => this.dialog('pause')
@@ -92,6 +117,17 @@ class Arena extends Phaser.Scene {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
       if (e.repeat) return
+      if (!this.paused && this.phase === 'select') {
+        if (e.code === 'Escape') this.menu()
+        if (e.code === 'ArrowLeft' || e.code === 'ArrowRight')
+          this.cycle(0, e.code === 'ArrowLeft' ? -1 : 1)
+        if (e.code === 'KeyA' || e.code === 'KeyD') this.cycle(1, e.code === 'KeyA' ? -1 : 1)
+        if (e.code === 'Enter') {
+          e.preventDefault()
+          this.startMatch()
+        }
+        return
+      }
       unlock()
       if (e.code === 'Escape' || e.code === 'KeyP') {
         if (this.paused) this.closeDialog()
@@ -101,7 +137,7 @@ class Arena extends Phaser.Scene {
       if (e.code === 'Enter') {
         e.preventDefault()
         if (this.paused || this.phase === 'result') $('#resume').click()
-        else if (this.phase === 'menu') this.startMatch()
+        else if (this.phase === 'menu') this.select()
         return
       }
       if (this.paused || this.phase !== 'live') return
@@ -130,7 +166,8 @@ class Arena extends Phaser.Scene {
     })
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     window.addEventListener('blur', () => {
-      if (!this.paused && this.phase !== 'menu' && this.phase !== 'result') this.dialog('pause')
+      if (!this.paused && this.phase !== 'select' && this.phase !== 'menu' && this.phase !== 'result')
+        this.dialog('pause')
     })
     this.menu()
   }
@@ -145,7 +182,41 @@ class Arena extends Phaser.Scene {
     this.queue = undefined
     this.jump = false
   }
+  cycle(side: number, dir: number) {
+    const id = prefs.pick[side]
+    prefs.pick[side] = (id + dir + roster.length) % roster.length
+    if (prefs.pick[side] === prefs.pick[1 - side]) prefs.pick[1 - side] = id
+    this.select()
+  }
+  select() {
+    this.phase = 'select'
+    home.hidden = tools.hidden = modal.hidden = keys.hidden = true
+    $('#setup').hidden = false
+    this.bg.setTexture(stages[prefs.stage])
+    this.fighters = prefs.pick.map((id) => new Fighter(id))
+    document
+      .querySelectorAll('#stages button')
+      .forEach((b, i) => b.setAttribute('aria-pressed', String(i === prefs.stage)))
+    this.fighters.forEach((fighter, i) => {
+      const h = fighter.profile,
+        panel = $(i ? '#cpu' : '#you')
+      names[i] = h.name.toUpperCase()
+      colors[i] = h.color
+      const who = i ? 'CPU' : 'You'
+      panel.style.setProperty('--tint', h.color)
+      panel.innerHTML = `<small>${who} / 0${prefs.pick[i] + 1}</small>
+      <header><button aria-label="Previous ${who}">‹</button><strong>${h.name}</strong><button aria-label="Next ${who}">›</button></header>
+      <b>${h.style}</b>
+      <label>Speed<i style="--amount:${h.speed / 3.4}%"></i></label>
+      <label>Power<i style="--amount:${h.force * 80}%"></i></label>
+      <label>Regen<i style="--amount:${h.regen * 3.5}%"></i></label>
+      <em>${h.special}</em><b>${h.perk}</b>`
+      panel.querySelectorAll('button').forEach((b, j) => (b.onclick = () => this.cycle(i, j ? 1 : -1)))
+    })
+    save()
+  }
   menu() {
+    $('#setup').hidden = true
     this.clearInput()
     this.phase = 'menu'
     this.paused = false
@@ -161,7 +232,8 @@ class Arena extends Phaser.Scene {
     home.hidden = modal.hidden = $('#help').hidden = true
     keys.hidden = tools.hidden = $('#pause').hidden = false
     tools.classList.add('playing')
-    this.bg.setTexture('stage')
+    $('#setup').hidden = true
+    this.bg.setTexture(stages[prefs.stage])
     this.paused = false
     this.pts = [0, 0]
     this.round()
@@ -172,7 +244,7 @@ class Arena extends Phaser.Scene {
     this.wait = 2.15
     this.phase = 'intro'
     this.physics.world.pause()
-    this.fighters = [new Fighter(), new Fighter()]
+    this.fighters = prefs.pick.map((id) => new Fighter(id))
     this.ai = new Brain()
     this.sparks = []
     this.notes = []
@@ -188,7 +260,7 @@ class Arena extends Phaser.Scene {
       end = kind === 'result'
     keys.hidden = !(help || kind === 'pause')
     $('#label').textContent = help
-      ? 'Ember Pass'
+      ? 'Combat guide'
       : end
         ? 'Match complete'
         : 'Round ' + (this.pts[0] + this.pts[1] + 1)
@@ -202,11 +274,14 @@ class Arena extends Phaser.Scene {
     $('p').innerHTML = help
       ? 'A / D move &nbsp; • &nbsp; W jump &nbsp; • &nbsp; S duck under punches<br>F punch &nbsp; • &nbsp; G kick &nbsp; • &nbsp; Hold H to block &nbsp; • &nbsp; Space to dodge<br><br>F F F triple strike &nbsp; • &nbsp; F F G cyclone &nbsp; • &nbsp; S + F uppercut &nbsp; • &nbsp; S + G sweep<br>Double-tap D to dash or A to evade. Press H just before impact to parry.<br>At full power use R (40 stamina) or T below 36 HP (30 stamina, once per round).'
       : end
-        ? 'Kai &nbsp; ' +
+        ? names[0] +
+          ' &nbsp; ' +
           this.pts[0] +
           ' &nbsp; — &nbsp; ' +
           this.pts[1] +
-          ' &nbsp; Ren &nbsp; • &nbsp; ' +
+          ' &nbsp; ' +
+          names[1] +
+          ' &nbsp; • &nbsp; ' +
           levels[prefs.level]
         : 'Take a breath. Press Esc to resume.'
     $('#resume').textContent = help ? 'Got it' : end ? 'Rematch' : 'Resume'
@@ -272,7 +347,10 @@ class Arena extends Phaser.Scene {
       f.tick(dt)
       const attack = f.control(cmd, ground)
       if (attack) {
-        if (!i) this.queue = undefined
+        if (!i) {
+          this.queue = undefined
+          this.ai.observe(attack)
+        }
         effect(attack === 'special' || attack === 'ultimate' ? 'power' : 'swing', prefs.sound)
       }
       if (cmd.jump && ground && !f.guard && !f.action && !f.stun && !f.low) body.setVelocityY(-806)
@@ -300,7 +378,7 @@ class Arena extends Phaser.Scene {
       const parried = msg === 'PERFECT PARRY'
       effect(parried ? 'bell' : msg === 'BLOCK' ? 'guard' : 'hit', prefs.sound)
       if (parried) this.bodies[i].setVelocityX(0)
-      if (msg === 'RISING FIST') body.setVelocityY(-480)
+      if (msg === 'RISING FIST' || msg === 'INFERNO KICK') body.setVelocityY(-480)
       this.freeze = parried ? 0.092 : msg === 'BLOCK' ? 0.02 : msg === 'ECLIPSE' ? 0.135 : 0.052
       this.physics.world.pause()
       if (msg !== 'BLOCK') this.cameras.main.shake(85, 0.004)
@@ -341,19 +419,18 @@ class Arena extends Phaser.Scene {
   paint(dt: number) {
     const c = this.surface
     c.clearRect(0, 0, 1200, 675)
-    for (let i = 0; i < 48; i++) {
-      const t = this.elapsed
-      c.save()
-      c.translate(
-        1200 - ((i * 87 + t * (40 + i)) % 1220),
-        ((i * 137 + t * 35) % 630) + Math.sin(i + t * 1.7) * 19,
-      )
-      c.rotate(i + t)
-      c.fillStyle = i % 3 ? '#ffae53aa' : '#f32b19ce'
-      c.fillRect(0, 0, (i % 8) + 3, 3)
-      c.restore()
-    }
+    weather(c, this.phase === 'menu' ? 0 : prefs.stage, this.elapsed)
     if (this.phase === 'menu') return
+    if (this.phase === 'select') {
+      this.fighters.forEach((f, i) => {
+        c.save()
+        c.translate(i ? 827 : 373, 413)
+        c.scale(1.49, 1.49)
+        drawFighter(c, f, 0, 0, i ? -1 : 1, this.elapsed, false)
+        c.restore()
+      })
+      return
+    }
     this.bodies.forEach((b, i) =>
       drawFighter(c, this.fighters[i], b.center.x, b.bottom, i ? -1 : 1, this.elapsed, b.bottom < 547),
     )
@@ -394,7 +471,7 @@ class Arena extends Phaser.Scene {
       const x = i ? 1150 : 50,
         dir = i ? -1 : 1,
         align = i ? 'right' : 'left'
-      text(i ? 'REN   /   CPU' : 'KAI   /   YOU', x, 47, 31, '#fff4de', align)
+      text(names[i] + (i ? '   /   CPU' : '   /   YOU'), x, 47, 31, '#fff4de', align)
       for (let n = 0; n < 2; n++) {
         c.save()
         c.translate(x + dir * (426 + n * 26), 37)
@@ -410,14 +487,14 @@ class Arena extends Phaser.Scene {
       c.fillRect(x, 58, 4.7 * f.hp * dir, 24)
       c.fillStyle = '#ffe59d'
       c.fillRect(x, 87, 2.85 * f.stamina * dir, 9)
-      text(f.hp + ' HP', x + dir * 164, 43, 16, '#fff', align)
+      text(f.hp + ' HP', x + dir * 216, 43, 16, '#fff', align)
       text('STAMINA ' + Math.floor(f.stamina), x, 117, 14, '#ffe6bd', align)
       if (i === 0 && f.hp <= 35 && !f.usedUltimate && f.power === 100 && f.stamina >= 30) {
         text('[T] ECLIPSE', 600, 143, 25, '#fff1ac')
       }
       const ready = f.power === 100 && f.stamina >= 40
       text(
-        ready ? (i ? 'SPECIAL READY' : '[R] SPECIAL READY') : 'SPECIAL  ' + f.power + '%',
+        (i ? '' : '[R] ') + f.profile.special.toUpperCase() + (ready ? ' READY' : '  ' + f.power + '%'),
         x,
         586,
         17,

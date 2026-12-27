@@ -215,7 +215,7 @@ export function drawFighter(
   time: number,
   air: boolean,
 ) {
-  const hue = dir === 1 ? '#38ebd2' : '#ff5033',
+  const hue = f.profile.color,
     gold = '#ffdf78'
   const a = f.action,
     k = a?.type,
@@ -228,7 +228,7 @@ export function drawFighter(
   const u = m ? clamp(t < impact ? t / impact : 1 - (t - impact) / (m.duration - impact), 0, 1) : 0
   const s = Math.sin((u * Math.PI) / 2) ** 3
   const prep = m && t < m.wind ? Math.sin((Math.PI * t) / m.wind) : 0
-  const kick = m?.style === 'kick' ? s : 0,
+  const kick = m?.style === 'kick' || (k === 'special' && f.profile.name === 'Ren') ? s : 0,
     punch = m?.style === 'punch' ? s : 0
   const sweep = k === 'sweep',
     upper = k === 'uppercut'
@@ -335,8 +335,37 @@ export function drawFighter(
     line(c, '#493042', 4, lean + 17, ty + 8 + i * 10, lean - 16, ty + 25 + i * 9)
   line(c, accent, 8, -20, hip - 6, 21, hip - 4)
   line(c, body, 34, lean + 3, ty - 14, lean + 7, ty - 28)
-  if (dir === 1) disk(c, body, lean - 10, ty - 45, 12)
-  else path(c, body, `M${lean - 9} ${ty - 24} l-15 -29 l20 13 l-1 -17 l20 25Z`)
+  c.save()
+  c.translate(lean, ty)
+  switch (f.profile.name) {
+    case 'Kai':
+      disk(c, body, -10, -45, 12)
+      break
+    case 'Ren':
+      path(c, body, 'M-9 -24 l-15 -29 l20 13 l-1 -17 l20 25Z')
+      break
+    case 'Akira':
+      path(c, body, 'M-46 -30 L4 -62 L53 -30 Z')
+      line(c, hue, 3, -46, -30, 53, -30)
+      line(c, body, 8, -70, -30, -17, 28)
+      line(c, hue, 4, -65, -21, -56, -28)
+      break
+    case 'Raiden':
+      path(c, body, 'M-26 -24 L-36 -64 L-9 -43 H17 L34 -61 L24 -20Z')
+      disk(c, body, -18, 12, 26)
+      line(c, hue, 5, -40, 8, -26, -6, -4, 2)
+      break
+    case 'Yoru':
+      path(c, body, 'M-17 -29 Q-65 -89 -79 -7 Q-57 -52 -28 -19Z')
+      disk(c, hue, -19, -33, 6)
+      line(c, hue, 4, -27, -31, -31, -17)
+      break
+    case 'Kuro':
+      path(c, body, 'M-37 6 L-28 -44 L4 -55 L26 -30 L18 -7 Z')
+      line(c, hue, 3, -32, 0, -19, -37, 4, -49, 24, -30)
+      break
+  }
+  c.restore()
   line(c, accent, 6, lean - 15, ty - 30, lean + 23, ty - 27)
   line(c, '#fff7be', 3, lean + 10, ty - 20, lean + 22, ty - 22)
   line(c, accent, 9, lean - 15, ty - 3, lean + 15, ty - 1)
@@ -360,7 +389,18 @@ export function drawFighter(
   if (power) {
     c.shadowColor = accent
     c.shadowBlur = 25
-    const end = fx + s * (k === 'ultimate' ? 119 : 85)
+    const end = fx + s * (k === 'ultimate' ? 119 : f.profile.reach - 125)
+    if (k === 'special') {
+      for (let j = 0; j < 3; j++) {
+        const y = fy + j * 16 - 16
+        if (f.profile.name === 'Akira') line(c, '#fffcc5', 4, fx, y + 46, end, y - 70)
+        if (f.profile.name === 'Raiden')
+          line(c, '#fff', 4, fx, y, end + 20, y - 72, end - 6, y - 77, end + 39, y - 145)
+        if (f.profile.name === 'Ren') path(c, '#ff9929', `M${end} ${y} q-28 -12 -4 -91 q0 24 28 45Z`)
+        if (f.profile.name === 'Yoru') disk(c, '#ca74ff52', fx - 79 * j, y, 34)
+        if (f.profile.name === 'Kuro') line(c, hue, 3, fx, y - 26, end + 23, y + 16)
+      }
+    }
     line(c, accent, 18, fx, fy, end, fy)
     disk(c, accent, end, fy, 18 + s * (k === 'ultimate' ? 42 : 19))
     disk(c, 'white', end, fy, 9 + s * 12)
@@ -372,4 +412,152 @@ export function drawFighter(
     path(c, accent, `M${px + 14} ${py} q-25 -40 -80 -42 q62 -6 80 42Z`)
   }
   c.restore()
+}
+
+export function paintStage(c: C, n: number) {
+  if (!n || n === 4) {
+    landscape(c, false)
+    if (n === 4) {
+      const img = c.getImageData(0, 0, 1200, 675)
+      for (let j = 0; j < img.data.length; j += 4) {
+        const v = (img.data[j] + img.data[j + 1]) / 2
+        img.data[j] = 0.61 * v
+        img.data[j + 1] = 0.58 * v
+        img.data[j + 2] = 1.13 * v + 19
+      }
+      c.putImageData(img, 0, 0)
+      path(c, '#eceaff', 'M712 0 L592 146 L642 132 L512 311 L670 111 L614 132 L733 0')
+    }
+    return
+  }
+  let seed = 172
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const city = n === 1,
+    ice = n === 2,
+    forest = n === 3
+  const palette = city
+    ? ['#1f134e', '#9b388b', '#ff8176']
+    : ice
+      ? ['#124275', '#6cd0e6', '#e3f3ed']
+      : forest
+        ? ['#082138', '#149285', '#fff6b0']
+        : ['#361128', '#e13937', '#ffb642']
+  const g = c.createLinearGradient(0, 0, 0, 530)
+  palette.forEach((col, i) => g.addColorStop(i / 2, col))
+  c.fillStyle = g
+  c.fillRect(0, 0, 1200, 675)
+  for (let i = 0; i < 125; i++) disk(c, '#ffffff91', 1200 * r(), 325 * r(), r() * 1.45)
+  c.shadowColor = palette[2]
+  c.shadowBlur = 38
+  disk(c, city ? '#ffbc87' : '#fff9d9', city ? 700 : 578, 227, city ? 115 : 86)
+  c.shadowBlur = 0
+  if (city) {
+    for (let i = 0; i < 7; i++) line(c, '#a73e88', 2 + i * 1.2, 585, 236 + i * 14, 815, 236 + i * 14)
+    for (let j = 0; j < 3; j++) {
+      for (let x = -6; x < 1200; ) {
+        const w = 35 + r() * 85,
+          y = 165 + 80 * j + 130 * r() + 105 * Math.sin(x * 0.00262)
+        const col = ['#703574', '#412357', '#231638'][j]
+        c.fillStyle = col
+        c.fillRect(x, y, w, 550 - y)
+        line(c, col, 3, x + w * 0.4, y, x + w * 0.4, y - 28)
+        const light = r() < 0.5 ? '#38e9ff' : '#ff479c'
+        line(c, light, 2, x, y, x + w, y)
+        for (let a = x + 7; a < x + w - 7; a += 12)
+          for (let h = y + 12; h < 535; h += 17) {
+            c.fillStyle = r() < 0.46 ? light + '80' : '#10092144'
+            c.fillRect(a, h, 6, 8)
+          }
+        x += w + 3
+      }
+    }
+    for (const x of [81, 1089]) {
+      c.fillStyle = '#14102a'
+      c.fillRect(x - 8, 216, 48, 329)
+      for (let i = 0; i < 4; i++)
+        line(c, '#5dfafa', 5, x, 236 + i * 32, x + 26, 226 + i * 32, x + 13, 242 + i * 32)
+    }
+    line(c, '#211638', 14, 0, 459, 1200, 459)
+    line(c, '#ff438f', 4, 0, 451, 1200, 451)
+  } else if (forest) {
+    for (let j = 0; j < 3; j++) {
+      const col = ['#258d8280', '#0c585fb0', '#103340'][j]
+      for (let i = 0; i < 24; i++) {
+        const x = r() * 1200,
+          drift = r() * 240 - 120
+        if (j === 2 && x > 200 && x < 1000) continue
+        c.save()
+        c.translate(x, 555)
+        c.rotate(drift / 555)
+        for (let y = 0; y > -700; y -= 95) {
+          line(c, col, 8 + 6 * j, 0, y, 0, y - 92)
+          line(c, col, 4, -9 - j * 4, y - 3, 9 + j * 4, y - 3)
+          if (r() > 0.46) {
+            const d = r() > 0.5 ? 1 : -1
+            line(c, col, 3, 0, y, d * 85, y - 66)
+            for (let a = 1; a < 6; a++) {
+              c.save()
+              c.translate(d * 16 * a, y - 12 * a)
+              c.rotate(r() * 1.9)
+              path(c, col, 'M0 0 Q26 -24 58 -9 Q26 0 0 0')
+              c.restore()
+            }
+          }
+        }
+        c.restore()
+      }
+    }
+  } else {
+    for (let j = 0; j < 3; j++)
+      for (let x = -160; x < 1240; x += 160) {
+        const y = 123 + r() * 190 + j * 103,
+          col = ice ? ['#65a5ce', '#4579ae', '#285280'][j] : ['#a23742', '#742339', '#451832'][j]
+        path(c, col, `M${x} ${y} l-320 430 h640Z`)
+        path(c, ice ? '#bce4ff' : '#ff7029', `M${x} ${y} l-73 99 l55 -42 l11 18 l15 -29 l68 57 Z`)
+        path(c, '#090c392a', `M${x} ${y} l-45 275 l320 96 Z`)
+      }
+    if (!ice) {
+      path(c, '#4b152b', 'M200 550 L540 238 L649 238 L1040 550Z')
+      path(c, '#ff9433', 'M540 238 L649 238 L760 327 L653 274 L702 392 L561 271 L419 352 Z')
+      for (let i = 0; i < 5; i++)
+        line(c, '#ff6530', 6, 560 + i * 16, 241, 440 + i * 74, 375, 330 + i * 123, 550)
+    } else
+      for (let i = 0; i < 135; i++) {
+        const x = r() * 1200,
+          h = 24 + r() * 84 + Math.abs(600 - x) * 0.16
+        for (let k = 0; k < 4; k++)
+          path(c, '#16335a', `M${x} ${550 - h + k * h * 0.17} l${-h * 0.19} ${h * 0.56} h${h * 0.38}Z`)
+      }
+  }
+  c.fillStyle = ink
+  c.fillRect(0, 550, 1200, 125)
+  for (let i = 0; i < 160; i++) {
+    const x = r() * 1200,
+      y = 550 + r() * 64
+    line(c, palette[1] + '38', r() * 4, x, y, x + r() * 119, y)
+  }
+  line(c, palette[2], 4, 0, 550, 1200, 550)
+}
+export function weather(c: C, n: number, t: number) {
+  if (n === 4 && t % 7 < 0.12) {
+    c.fillStyle = '#ffffff30'
+    c.fillRect(0, 0, 1200, 550)
+  }
+  for (let i = 0; i < 78; i++) {
+    const x = (i * 113 + Math.sin(t + i * 3.7) * 31 + 1245) % 1245
+    const y = (i * 271 + t * (37 + i * 0.59)) % 552
+    if (n === 4 || n === 1) {
+      const h = (i * 183 + t * 760) % 556
+      line(c, '#d5f2ff5c', 1.5, x, h, x - 7, h + 24)
+    } else if (n === 2 || n === 3)
+      disk(c, n === 2 ? '#fffdfaaf' : '#fffc8faa', x, n === 2 ? y : 550 - y, 1 + (i % 3))
+    else {
+      c.save()
+      c.translate(x, n === 5 ? 550 - y : y)
+      c.rotate(i + t)
+      c.fillStyle = i % 3 ? '#ffae53bd' : '#ff4023d9'
+      c.fillRect(0, 0, (i % 8) + 3, 3)
+      c.restore()
+    }
+  }
 }
