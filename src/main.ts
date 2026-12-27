@@ -106,11 +106,26 @@ class Arena extends Phaser.Scene {
       }
       if (this.paused || this.phase !== 'live') return
       this.held.add(e.code)
+      if (e.code === 'KeyH') this.freshGuard = true
+      if (e.code === 'KeyA' || e.code === 'KeyD') {
+        const now = performance.now()
+        if (now - this.lastTap[e.code] < 245) {
+          this.queue = e.code === 'KeyD' ? 'dash' : 'dodge'
+          this.buffer = 0.16
+          this.lastTap[e.code] = -1000
+        } else this.lastTap[e.code] = now
+      }
       if (e.code === 'KeyW' || e.code === 'ArrowUp') this.jump = true
-      const m: Record<string, Move> = { KeyF: 'punch', KeyG: 'kick', KeyR: 'special', Space: 'dodge' }
+      const m: Record<string, Move> = {
+        KeyF: 'punch',
+        KeyG: 'kick',
+        KeyR: 'special',
+        KeyT: 'ultimate',
+        Space: 'dodge',
+      }
       if (m[e.code]) {
         this.queue = m[e.code]
-        this.buffer = 0.18
+        this.buffer = 0.26
       }
     })
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
@@ -119,7 +134,13 @@ class Arena extends Phaser.Scene {
     })
     this.menu()
   }
+  lastTap = { KeyA: -1000, KeyD: -1000 }
+  freshGuard = false
+  freeze = 0
   clearInput() {
+    this.lastTap = { KeyA: -1000, KeyD: -1000 }
+    this.freshGuard = false
+    this.freeze = 0
     this.held.clear()
     this.queue = undefined
     this.jump = false
@@ -179,7 +200,7 @@ class Arena extends Phaser.Scene {
           : 'Defeat'
         : 'Paused'
     $('p').innerHTML = help
-      ? 'A / D move &nbsp; • &nbsp; W jump &nbsp; • &nbsp; S duck under punches<br>F punch &nbsp; • &nbsp; G kick &nbsp; • &nbsp; Hold H to block &nbsp; • &nbsp; Space to dodge<br><br>Hits charge your special. Press R at 100% with 40 stamina.<br>Release block to regain stamina. First to two rounds wins.'
+      ? 'A / D move &nbsp; • &nbsp; W jump &nbsp; • &nbsp; S duck under punches<br>F punch &nbsp; • &nbsp; G kick &nbsp; • &nbsp; Hold H to block &nbsp; • &nbsp; Space to dodge<br><br>F F F triple strike &nbsp; • &nbsp; F F G cyclone &nbsp; • &nbsp; S + F uppercut &nbsp; • &nbsp; S + G sweep<br>Double-tap D to dash or A to evade. Press H just before impact to parry.<br>At full power use R (40 stamina) or T below 36 HP (30 stamina, once per round).'
       : end
         ? 'Kai &nbsp; ' +
           this.pts[0] +
@@ -224,7 +245,8 @@ class Arena extends Phaser.Scene {
       walk: Number(down('KeyD', 'ArrowRight')) - Number(down('KeyA', 'ArrowLeft')),
       jump: this.jump,
       low: down('KeyS', 'ArrowDown'),
-      guard: down('KeyH'),
+      guard: down('KeyH') || this.freshGuard,
+      parry: this.freshGuard,
       move: this.queue,
     }
   }
@@ -251,14 +273,14 @@ class Arena extends Phaser.Scene {
       const attack = f.control(cmd, ground)
       if (attack) {
         if (!i) this.queue = undefined
-        effect(attack === 'special' ? 'power' : 'swing', prefs.sound)
+        effect(attack === 'special' || attack === 'ultimate' ? 'power' : 'swing', prefs.sound)
       }
       if (cmd.jump && ground && !f.guard && !f.action && !f.stun && !f.low) body.setVelocityY(-806)
       body.setVelocityX(f.speed(cmd.walk) * dir)
       if (ground && !f.action && !f.stun && body.velocity.x) f.step += dt * 13
       else f.step = 0
     })
-    this.jump = false
+    this.jump = this.freshGuard = false
     if ((this.buffer -= dt) <= 0) this.queue = undefined
     // Earlier active attack gets priority on the same frame.
     const first = (a.action?.time || 0) >= (b.action?.time || 0) ? 0 : 1
@@ -275,7 +297,12 @@ class Arena extends Phaser.Scene {
         y = body.bottom - 126
       this.notes.push({ x: clamp(x, 110, 1090), y: y - 78, text: msg, life: 0.58 })
       if (this.fighters[1 - i].stun) body.setVelocityX(i ? -300 : 300)
-      effect(msg === 'BLOCK' ? 'guard' : 'hit', prefs.sound)
+      const parried = msg === 'PERFECT PARRY'
+      effect(parried ? 'bell' : msg === 'BLOCK' ? 'guard' : 'hit', prefs.sound)
+      if (parried) this.bodies[i].setVelocityX(0)
+      if (msg === 'RISING FIST') body.setVelocityY(-480)
+      this.freeze = parried ? 0.092 : msg === 'BLOCK' ? 0.02 : msg === 'ECLIPSE' ? 0.135 : 0.052
+      this.physics.world.pause()
       if (msg !== 'BLOCK') this.cameras.main.shake(85, 0.004)
       for (let j = 0; j < 22; j++)
         this.sparks.push({
@@ -284,7 +311,7 @@ class Arena extends Phaser.Scene {
           vx: Math.random() * 800 - 400,
           vy: Math.random() * 740 - 450,
           life: 0.14 + Math.random() * 0.19,
-          color: j % 2 ? colors[i] : '#fff7c1',
+          color: parried ? '#ffdd67' : j % 2 ? colors[i] : '#fff7c1',
         })
     }
     if (!a.hp || !b.hp || !this.remaining) this.endRound()
@@ -292,6 +319,11 @@ class Arena extends Phaser.Scene {
   update(_: number, delta: number) {
     if (this.paused) return
     const dt = Math.min(delta / 1000, 0.05)
+    if (this.phase === 'live' && this.freeze > 0) {
+      this.freeze = Math.max(0, this.freeze - dt)
+      if (!this.freeze) this.physics.world.resume()
+      return
+    }
     this.elapsed += dt
     if (this.phase === 'live') this.fight(dt)
     else if (this.phase === 'intro' && (this.wait -= dt) <= 0) {
@@ -380,6 +412,9 @@ class Arena extends Phaser.Scene {
       c.fillRect(x, 87, 2.85 * f.stamina * dir, 9)
       text(f.hp + ' HP', x + dir * 164, 43, 16, '#fff', align)
       text('STAMINA ' + Math.floor(f.stamina), x, 117, 14, '#ffe6bd', align)
+      if (i === 0 && f.hp <= 35 && !f.usedUltimate && f.power === 100 && f.stamina >= 30) {
+        text('[T] ECLIPSE', 600, 143, 25, '#fff1ac')
+      }
       const ready = f.power === 100 && f.stamina >= 40
       text(
         ready ? (i ? 'SPECIAL READY' : '[R] SPECIAL READY') : 'SPECIAL  ' + f.power + '%',

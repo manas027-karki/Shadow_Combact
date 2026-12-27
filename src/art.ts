@@ -205,6 +205,7 @@ function portrait(c: C) {
     )
 }
 
+// Joint positions are local to the feet. Mirror the pose for Ren.
 export function drawFighter(
   c: C,
   f: Fighter,
@@ -214,40 +215,69 @@ export function drawFighter(
   time: number,
   air: boolean,
 ) {
-  const color = dir === 1 ? jade : red
+  const hue = dir === 1 ? '#38ebd2' : '#ff5033',
+    gold = '#ffdf78'
+  const a = f.action,
+    k = a?.type,
+    t = a?.time ?? 0,
+    m = k ? moves[k] : undefined
+  const power = m?.style === 'power',
+    dash = m?.style === 'dash'
+  const accent = f.counter || f.parry || k === 'ultimate' ? gold : hue
+  const impact = m ? m.wind + 0.035 : 0
+  const u = m ? clamp(t < impact ? t / impact : 1 - (t - impact) / (m.duration - impact), 0, 1) : 0
+  const s = Math.sin((u * Math.PI) / 2) ** 3
+  const prep = m && t < m.wind ? Math.sin((Math.PI * t) / m.wind) : 0
+  const kick = m?.style === 'kick' ? s : 0,
+    punch = m?.style === 'punch' ? s : 0
+  const sweep = k === 'sweep',
+    upper = k === 'uppercut'
+  const knocked = f.hp <= 0 ? 1 : f.fall ? Math.min(1, (0.55 - f.fall) * 10, f.fall * 7) : 0
   c.save()
   c.translate(x, 550)
-  c.scale(1, 0.09)
-  disk(c, '#0008', 0, 0, 90)
+  c.scale(1, 0.085)
+  disk(c, '#0009', 0, 0, 92)
   c.restore()
   c.save()
   c.translate(x, y)
   c.scale(dir, 1)
-  if (f.hp <= 0) {
-    c.translate(33, -18)
-    c.rotate(-1.4)
-    c.scale(0.65, 0.65)
+  if (knocked) {
+    c.translate(35 * knocked, -16 * knocked)
+    c.rotate(-1.42 * knocked)
+    c.scale(1 - 0.3 * knocked, 1 - 0.3 * knocked)
   }
   c.lineJoin = 'round'
   c.lineCap = 'round'
-  const a = f.action,
-    k = a?.type,
-    t = a?.time || 0
-  const s = k
-    ? clamp(1 - Math.abs(t - moves[k].wind - 0.04) / (t < moves[k].wind ? 0.16 : 0.24), 0, 1)
-    : 0
-  const kick = k === 'kick' ? s : 0,
-    punch = k === 'punch' ? s : 0,
-    special = k === 'special' ? s : 0
-  const evade = k === 'dodge',
-    stagger = !!f.stun,
-    guard = f.guard
-  const h = -87 + (f.low ? 50 : evade ? 27 : air ? -8 : Math.sin(time * 4) * 3) + Math.sin(f.step) * 5
-  const lean = stagger ? -33 : evade ? -21 : 14 + 20 * punch - 29 * kick + 24 * special
-  const neck = h - 67 + (f.low ? 15 : 0) + kick * 20
+  const body = f.flash && f.hp > 0 ? '#fff6c7' : ink
   const walk = air ? 0 : Math.sin(f.step)
-  if (evade) c.globalAlpha = 0.58
-  const base = f.flash && f.hp > 0 ? '#fff7cf' : ink
+  const hip =
+    -90 +
+    (f.low ? 48 : sweep ? 50 * s : dash ? 21 : air ? -9 : Math.sin(time * 4) * 3) +
+    walk * 5 +
+    prep * 9
+  const lean = f.stun
+    ? -29
+    : dash
+      ? k === 'dash'
+        ? 45
+        : -25
+      : 14 - prep * 16 + (punch * 19 - kick * 26) + (power ? s * 22 : 0)
+  const neck = hip - 66 + (f.low ? 16 : 0) + kick * 19 + (dash ? 20 : 0)
+  if (dash || power || k === 'roundhouse') {
+    c.save()
+    c.globalAlpha = 0.46
+    for (let i = 0; i < 7; i++)
+      line(
+        c,
+        accent,
+        2 + (i % 3),
+        lean,
+        neck + 12 * i,
+        lean + (k === 'dodge' ? 1 : -1) * (85 + (i % 4) * 22),
+        neck + 12 * i + 9,
+      )
+    c.restore()
+  }
   function limb(
     x: number,
     y: number,
@@ -258,85 +288,88 @@ export function drawFighter(
     w: number,
     foot = false,
   ) {
-    line(c, base, w, x, y, u, v)
-    line(c, base, w * 0.78, u, v, r, b)
-    line(c, '#382839', 3, x - 4, y, u - 5, v - 5)
-    line(c, color, 5, r + (u - r) * 0.26, b + (v - b) * 0.26, r + (u - r) * 0.36, b + (v - b) * 0.36)
-    if (foot) line(c, base, 15, r - 4, b, r + 15, b - 1)
-    else disk(c, base, r, b, 13)
+    line(c, body, w, x, y, u, v)
+    line(c, body, w * 0.79, u, v, r, b)
+    line(c, '#403043', 3, x - 4, y, u - 5, v - 5)
+    line(c, accent, 5, r + (u - r) * 0.26, b + (v - b) * 0.26, r + (u - r) * 0.36, b + (v - b) * 0.36)
+    if (foot) line(c, body, 15, r - 4, b, r + 15, b - 1)
+    else disk(c, body, r, b, 13)
   }
   limb(
     -7,
-    h,
+    hip,
     -47 + walk * 18,
-    h + 37,
+    hip + 37,
     -57 + walk * 30,
     air ? -48 : -8 - Math.max(0, walk) * 19,
     34,
     true,
   )
-  limb(
-    6,
-    h,
-    44 - walk * 19 + kick * 28,
-    h + 32 - kick * 39,
-    45 - walk * 30 + kick * 84,
-    (-8 - Math.max(0, -walk) * 20) * (1 - kick) - kick * 99 - (air ? 33 : 0),
-    34,
-    true,
-  )
-  const ty = neck + 3
-  const fx = guard ? lean + 35 : lean + 48 + punch * 22 + special * 27
-  const fy = guard ? ty - 21 : ty - 8 + punch * 8 + special * 12
-  limb(lean, ty + 4, lean + 28 + punch * 9, ty + 37 - punch * 35 - special * 31, fx, fy, 22)
-  // Animated scarf
+  const footX = 45 - walk * 30 + kick * (k === 'roundhouse' ? 105 : 84)
+  const footY =
+    (-8 - Math.max(0, -walk) * 20) * (1 - kick) -
+    kick * (sweep ? 18 : k === 'roundhouse' ? 144 : k === 'airKick' ? 44 : 102) -
+    (air ? 29 : 0)
+  limb(6, hip, 44 - walk * 19 + kick * 28, hip + 32 - kick * (sweep ? 26 : 44), footX, footY, 34, true)
+  const ty = neck + 3,
+    guard = f.guard
+  const fx = guard ? lean + 35 : lean + 48 + punch * (upper ? 1 : 31) + (power ? s * 27 : 0)
+  const fy = guard ? ty - 21 : ty - 8 + punch * (upper ? -55 : 8) + (power ? s * 12 : 0) + prep * 22
+  limb(lean, ty + 4, lean + 28 + punch * 9, ty + 37 - punch * 35 - (power ? s * 31 : 0), fx, fy, 22)
   for (let i = 0; i < 2; i++) {
     c.beginPath()
     c.moveTo(lean, ty - 4)
     for (let j = 1; j < 21; j++)
-      c.lineTo(lean - j * 6, ty + Math.sin(j * 0.35 - time * 6 + i) * j * 0.6 + j * (i + 0.35))
+      c.lineTo(
+        lean - j * (dash ? 8 : 6),
+        ty + Math.sin(j * 0.35 - time * 6 + i) * j * 0.6 + j * (i + 0.35),
+      )
     c.lineTo(lean - 86, ty + 12 + i * 18)
     c.lineTo(lean, ty + 12)
-    c.fillStyle = color
+    c.fillStyle = accent
     c.fill()
   }
-  line(c, base, 50, 0, h, lean, ty + 10)
-  line(c, base, 25, -23, h + 12, 0, h - 13, 21, h + 10)
-  line(c, '#493042', 5, lean + 17, ty + 7, 1, h - 14)
-  line(c, color, 8, -20, h - 6, 21, h - 4)
-  line(c, base, 34, lean + 3, ty - 14, lean + 7, ty - 28)
-  if (dir === 1) disk(c, base, lean - 10, ty - 45, 12)
-  else path(c, base, `M${lean - 9} ${ty - 24} l-15 -29 l20 13 l-1 -17 l20 25Z`)
-  line(c, color, 6, lean - 15, ty - 30, lean + 23, ty - 27)
+  line(c, body, 50, 0, hip, lean, ty + 10)
+  line(c, body, 25, -23, hip + 12, 0, hip - 13, 21, hip + 10)
+  for (let i = 0; i < 3; i++)
+    line(c, '#493042', 4, lean + 17, ty + 8 + i * 10, lean - 16, ty + 25 + i * 9)
+  line(c, accent, 8, -20, hip - 6, 21, hip - 4)
+  line(c, body, 34, lean + 3, ty - 14, lean + 7, ty - 28)
+  if (dir === 1) disk(c, body, lean - 10, ty - 45, 12)
+  else path(c, body, `M${lean - 9} ${ty - 24} l-15 -29 l20 13 l-1 -17 l20 25Z`)
+  line(c, accent, 6, lean - 15, ty - 30, lean + 23, ty - 27)
   line(c, '#fff7be', 3, lean + 10, ty - 20, lean + 22, ty - 22)
-  line(c, color, 9, lean - 15, ty - 3, lean + 15, ty - 1)
+  line(c, accent, 9, lean - 15, ty - 3, lean + 15, ty - 1)
+  const alt = k === 'cross' || k === 'flurry' ? s : 0
   limb(
     lean - 11,
     ty + 12,
-    guard ? lean + 9 : lean - 35,
-    ty + 49,
-    guard ? lean + 28 : lean + 1,
-    guard ? ty - 14 : ty + 14,
+    guard ? lean + 9 : lean - 35 + alt * 73,
+    ty + 49 - alt * 46,
+    guard ? lean + 28 : lean + 1 + alt * 92,
+    guard ? ty - 14 : ty + 14 - alt * 23,
     25,
   )
-  if (guard) {
+  if (guard || f.counter) {
     c.beginPath()
     c.arc(lean, ty + 10, 54, -0.93, 1.04)
-    c.strokeStyle = color
-    c.lineWidth = 4
+    c.strokeStyle = accent
+    c.lineWidth = f.parry ? 9 : 4
     c.stroke()
   }
-  if (k === 'special') {
-    c.shadowColor = color
+  if (power) {
+    c.shadowColor = accent
     c.shadowBlur = 25
-    line(c, color, 18, fx, fy, fx + special * 85, fy)
-    disk(c, color, fx + special * 85, fy, 18 + special * 19)
-    disk(c, 'white', fx + special * 85, fy, 9 + special * 12)
+    const end = fx + s * (k === 'ultimate' ? 119 : 85)
+    line(c, accent, 18, fx, fy, end, fy)
+    disk(c, accent, end, fy, 18 + s * (k === 'ultimate' ? 42 : 19))
+    disk(c, 'white', end, fy, 9 + s * 12)
   }
-  if ((kick || punch) && s > 0.55) {
-    c.globalAlpha = s * 0.7
-    const r = kick ? 145 : 115
-    path(c, color, `M${r} ${kick ? -90 : -140} q-25 -40 -80 -42 q62 -6 80 42Z`)
+  if ((kick || punch) && s > 0.5) {
+    c.globalAlpha = s * 0.77
+    const px = kick ? footX : fx,
+      py = kick ? footY : fy
+    path(c, accent, `M${px + 14} ${py} q-25 -40 -80 -42 q62 -6 80 42Z`)
   }
   c.restore()
 }
