@@ -1,3 +1,4 @@
+import type { Hazard } from './story'
 import { Fighter, moves, clamp } from './combat'
 type C = CanvasRenderingContext2D
 const ink = '#100f19',
@@ -338,6 +339,32 @@ export function drawFighter(
   c.save()
   c.translate(lean, ty)
   switch (f.profile.name) {
+    case 'Goro':
+      for (const sign of [-1, 1]) {
+        c.save()
+        c.scale(sign, 1)
+        path(c, body, 'M8 -32 Q35 -40 38 -73 Q52 -28 12 -15 Z')
+        line(c, hue, 3, 16, -26, 35, -42)
+        disk(c, body, 22, 13, 24)
+        line(c, hue, 5, 15, 1, 33, 4, 41, 17)
+        c.restore()
+      }
+      line(c, hue, 5, -7, -42, 7, -42)
+      break
+    case 'Vesper':
+      disk(c, hue, -23, -22, 17)
+      path(c, body, 'M-8 -30 Q-31 -93 -91 -38 Q-46 -39 -66 -11 Q-83 21 -34 33 Q-59 3 -32 -3 L-9 -8 Z')
+      path(c, hue, 'M-20 -24 L-60 -67 L-41 -27 L-69 -44 L-39 -12Z')
+      line(c, hue, 4, 8, -43, 21, -59)
+      break
+    case 'Omen':
+      path(c, body, 'M-26 -28 L-40 -73 L-11 -49 L0 -80 L16 -51 L35 -73 L23 -28Z')
+      line(c, hue, 4, -34, -63, -16, -36, 0, -69, 15, -37, 29, -62)
+      disk(c, '#ffd990', 0, -46, 5)
+      path(c, body, 'M-6 -8 L-61 0 L-35 9 L-58 18 L-9 41 L25 36 L39 -5Z')
+      line(c, hue, 3, -50, 1, -12, 9, 20, 3)
+      line(c, hue, 3, -43, 17, -15, 25, 17, 17)
+      break
     case 'Kai':
       disk(c, body, -10, -45, 12)
       break
@@ -560,4 +587,31 @@ export function weather(c: C, n: number, t: number) {
       c.restore()
     }
   }
+}
+
+export function hazardArt(c: C, h: Hazard) {
+  if (!h.marked && !h.flash) return
+  c.save()
+  const t = 1 - h.remaining / 1.25
+  const col = h.bolt ? '#e697ff' : '#ff9d44'
+  if (h.bolt) {
+    c.fillStyle = h.marked ? '#b559ff63' : '#f4c0ffce'
+    c.fillRect(h.x - 88, 0, 176, 550)
+    for (const x of [h.x - 88, h.x + 88]) line(c, col, 4, x, 0, x, 550)
+    if (h.flash)
+      line(c, '#fff', 12, h.x, 0, h.x - 50, 211, h.x + 38, 181, h.x - 29, 356, h.x + 47, 323, h.x, 550)
+  } else {
+    line(c, col, h.marked ? 9 : 46, 0, 536, 1200, 536)
+    for (let i = 0; i < 1200; i += 42) path(c, '#ffda8c', `M${i} 532 l12 -18 l12 18 Z`)
+  }
+  if (h.marked) {
+    c.fillStyle = '#0e0d19eb'
+    c.fillRect(412, 162, 376, 58)
+    c.fillStyle = col
+    c.fillRect(412, 215, 376 * clamp(t, 0, 1), 5)
+    c.textAlign = 'center'
+    c.font = 'italic 900 28px "Barlow Condensed"'
+    c.fillText(h.bolt ? 'LIGHTNING   /   MOVE OUT' : 'TREMOR   /   JUMP AT 75%', 600, 199)
+  }
+  c.restore()
 }

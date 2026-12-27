@@ -146,3 +146,98 @@ test('V3 AI notices repetition and forgets distant moves', () => {
   for (let i = 0; i < 6; i++) ai.observe('kick')
   assert.ok(!ai.repeated('punch'))
 })
+
+import { fresh, restore, duel, buy, level, reward, Hazard, chapters, badges } from '../src/story.ts'
+
+test('V4 the first purchase spends exactly 75 and cannot overdraw', () => {
+  const p = fresh()
+  assert.ok(buy(p, 0))
+  assert.equal(p.coins, 0)
+  assert.equal(buy(p, 1), false)
+  assert.equal(duel(p, 0)[0].hp, 108)
+})
+test('V4 a maxed upgrade charges no extra coins', () => {
+  const p = fresh()
+  p.coins = 5000
+  for (let i = 0; i < 4; i++) assert.ok(buy(p, 2))
+  const before = p.coins
+  assert.equal(buy(p, 2), false)
+  assert.equal(p.coins, before)
+})
+test('V4 story upgrades never change the base roster', () => {
+  const p = fresh()
+  p.ranks = [1, 1, 1, 1]
+  const [hero] = duel(p, 0)
+  assert.ok(hero.profile.force > new Fighter().profile.force)
+  assert.equal(hero.power, 15)
+  assert.equal(new Fighter().profile.regen, 24)
+  assert.equal(new Fighter().profile.force, 1)
+})
+test('V4 losses, replays and locked chapters do not skip the story', () => {
+  const p = fresh()
+  assert.throws(() => reward(p, 2, true))
+  assert.equal(reward(p, 0, false).coins, 20)
+  assert.equal(p.cleared, 0)
+  assert.equal(reward(p, 0, true).first, true)
+  assert.equal(reward(p, 0, true).coins, 55)
+  assert.equal(p.cleared, 1)
+})
+test('V4 complete campaign gives final badge and caps at level ten', () => {
+  const p = fresh()
+  chapters.forEach((ch, i) => {
+    const result = reward(p, i, true)
+    assert.equal(result.coins, ch.rival >= 6 ? 210 : 125)
+    assert.equal(p.cleared, i + 1)
+  })
+  assert.ok(badges(p)[4][1])
+  for (let i = 0; i < 10; i++) reward(p, 7, true)
+  assert.equal(level(p), 10)
+})
+test('V4 saves round trip and damaged fields get safe defaults', () => {
+  const p = fresh()
+  buy(p, 3)
+  reward(p, 0, true)
+  assert.deepEqual(restore(JSON.stringify(p)), p)
+  assert.deepEqual(restore('broken'), fresh())
+  assert.equal(restore('{"hero":99}').hero, 0)
+})
+test('V4 every chapter has a distinct opponent for each playable hero', () => {
+  for (let hero = 0; hero < 6; hero++)
+    chapters.forEach((_, i) => {
+      const [a, b] = duel({ ...fresh(), hero }, i)
+      assert.notEqual(a.profile.name, b.profile.name)
+    })
+})
+test('V4 the ground pulse is avoidable and only applies once', () => {
+  const h = new Hazard(6),
+    a = new Fighter(),
+    b = new Fighter()
+  assert.equal(h.tick(5, 6, a, b, 100, 0), 'warning')
+  assert.equal(h.tick(1, 6, a, b, 100, 60), 'EVADED')
+  h.tick(6, 6, a, b, 100, 0)
+  h.tick(1, 6, a, b, 100, 0)
+  h.tick(0.1, 6, a, b, 100, 0)
+  assert.equal(a.hp, 90)
+})
+test('V4 bolt target stays where the warning appeared', () => {
+  const h = new Hazard(7),
+    a = new Fighter(),
+    b = new Fighter()
+  h.tick(5, 7, a, b, 100, 0)
+  assert.equal(h.tick(1, 7, a, b, 240, 0), 'EVADED')
+  assert.equal(a.hp, 100)
+})
+test('V4 Omen alternates attacks and speeds up at half health', () => {
+  const h = new Hazard(8),
+    a = new Fighter(),
+    b = new Fighter()
+  b.hp = 70
+  a.guard = true
+  h.tick(5, 8, a, b, 100, 0)
+  assert.equal(h.bolt, false)
+  assert.equal(h.tick(1, 8, a, b, 100, 0), 'BLOCK')
+  assert.equal(h.remaining, 4.6)
+  h.tick(4, 8, a, b, 100, 0)
+  assert.equal(h.bolt, true)
+  assert.equal(a.hp, 98)
+})

@@ -1,5 +1,5 @@
 import { roster } from './roster.ts'
-// V3. Durations are in seconds, distances in arena pixels.
+// V4. Durations are in seconds, distances in arena pixels.
 type Style = 'punch' | 'kick' | 'power' | 'dash'
 function move(
   style: Style,

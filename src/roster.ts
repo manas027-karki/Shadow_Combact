@@ -41,3 +41,34 @@ export const stages = [
   'Storm Temple',
   'Volcano Keep',
 ]
+
+// Campaign bosses use these profiles in addition to their arena hazards.
+export const bosses = [
+  hero('Goro', '#ffb248', 'Gatekeeper', 236, 1.08, 22, 'Fault Line', 26, 190, 405, 'Ground pulse'),
+  hero(
+    'Vesper',
+    '#aa8cff',
+    'Stormcaller',
+    292,
+    1.02,
+    26,
+    'Sky Splitter',
+    26,
+    245,
+    480,
+    'Lightning strikes',
+  ),
+  hero(
+    'Omen',
+    '#ff365d',
+    'Hollow King',
+    294,
+    1.09,
+    27,
+    'Crimson Sun',
+    29,
+    235,
+    490,
+    'Alternating hazards',
+  ),
+]

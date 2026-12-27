@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Shadow Combat V3 • Rivalries</title>
+    <title>Shadow Combat IV • The Hollow Crown</title>
     <style>
       * {
         box-sizing: border-box;
@@ -339,20 +339,313 @@
         top: 47.5cqw;
         left: 34cqw;
       }
+
+      #home {
+        padding-top: 3.6cqw;
+      }
+      h1 {
+        font-size: 11.6cqw;
+        margin-bottom: 2.3cqw;
+      }
+      #story {
+        margin-bottom: 1.95cqw;
+        width: 36cqw;
+      }
+      #start {
+        background: #fce6c7;
+        width: 36cqw;
+        font-size: 2cqw;
+        line-height: 4cqw;
+      }
+      #start:hover {
+        background: #ffae74;
+      }
+      #record {
+        margin-top: 1.05cqw;
+      }
+      #levels {
+        margin-bottom: 0.8cqw;
+      }
+      #campaign {
+        background:
+          linear-gradient(90deg, #0d0c16 0%, #100f19f5 29%, #100e19c9 44%, #100e1900 82%),
+          linear-gradient(0deg, #0c0a14 8%, transparent 45%);
+      }
+      #ribbon {
+        height: 7cqw;
+        display: flex;
+        align-items: center;
+        gap: 2cqw;
+        padding: 0 2.6cqw;
+        background: #0f0e19ed;
+        border-bottom: 1px solid #fff2;
+      }
+      #ribbon strong,
+      #chapter,
+      #shop h3,
+      #foe b,
+      #items b,
+      #hero b {
+        font: italic 900 2.7cqw/1 'Barlow Condensed';
+        letter-spacing: 0;
+      }
+      #ribbon strong {
+        margin-right: auto;
+      }
+      #ribbon button,
+      #loadout button:not(.primary) {
+        padding: 1cqw 1.3cqw;
+      }
+      #rank {
+        font-size: 1cqw;
+        line-height: 1.6;
+        min-width: 13.5cqw;
+      }
+      #rank i,
+      #items i {
+        display: block;
+        background: #373441;
+        height: 0.4cqw;
+        margin-top: 0.3cqw;
+      }
+      #rank i:after,
+      #items i:after {
+        content: '';
+        display: block;
+        background: #42e8c2;
+        width: var(--w);
+        height: 100%;
+      }
+      #gold,
+      #forge,
+      #place {
+        color: #ffd17e;
+      }
+      #forge {
+        border-color: #ffc675a8;
+      }
+      #route {
+        position: absolute;
+        top: 9cqw;
+        left: 2.6cqw;
+        width: 27cqw;
+        display: grid;
+        gap: 0.55cqw;
+      }
+      #route button {
+        display: flex;
+        align-items: center;
+        text-align: left;
+        height: 5.15cqw;
+        background: #171520e8;
+        border: 1px solid #fff2;
+      }
+      #route button[aria-pressed='true'] {
+        background: #492327;
+        border-color: #ff6840;
+        box-shadow: inset 0.28cqw 0 #ff5835;
+      }
+      #route button:disabled {
+        color: #a6a0ad;
+        cursor: default;
+        box-shadow: none;
+      }
+      #route em {
+        display: grid;
+        place-items: center;
+        margin: 0 1.1cqw;
+        width: 3cqw;
+        font: italic 900 2.2cqw 'Barlow Condensed';
+        color: #ffd18b;
+      }
+      #route button:disabled em {
+        color: #85818e;
+      }
+      #route span {
+        font-size: 1.15cqw;
+        letter-spacing: 0.05em;
+        line-height: 1.6;
+      }
+      #route small {
+        display: block;
+        font-size: 0.82cqw;
+        color: #b5b0bb;
+      }
+      #route .cleared small {
+        color: #60edc1;
+      }
+      #route .boss small {
+        color: #ffa066;
+      }
+      article {
+        position: absolute;
+        left: 33cqw;
+        top: 12.9cqw;
+        width: 33cqw;
+        text-shadow: 0 0.15cqw 0.5cqw #13091e;
+      }
+      #place {
+        font-size: 1.04cqw;
+      }
+      #chapter,
+      #shop h3 {
+        margin: 0.9cqw 0 1.2cqw;
+        font-size: 5.15cqw;
+        line-height: 0.93;
+      }
+      #blurb,
+      #tip,
+      #items span {
+        font-size: 1.38cqw;
+        line-height: 1.48;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #fff7e4;
+      }
+      #tip {
+        background: #110e1ade;
+        padding: 0.95cqw 1.1cqw;
+        color: #ffd39b;
+        margin-top: 1.5cqw;
+        font-size: 1.17cqw;
+        border-left: 0.23cqw solid #ff9251;
+      }
+      #foe {
+        position: absolute;
+        top: 38cqw;
+        right: 3cqw;
+        text-align: center;
+        width: 26cqw;
+        text-shadow: 0 0.15cqw 0.5cqw black;
+      }
+      #foe b,
+      #hero b {
+        display: block;
+        margin: 0.3cqw 0;
+      }
+      #foe small,
+      #hero small {
+        font-size: 0.91cqw;
+        color: #fce7d4;
+      }
+      #loadout {
+        display: flex;
+        position: absolute;
+        align-items: center;
+        bottom: 2.9cqw;
+        left: 33cqw;
+        right: 3cqw;
+        border-top: 1px solid #ffffff50;
+        padding-top: 1.6cqw;
+      }
+      #loadout #hero {
+        text-align: center;
+        width: 21cqw;
+      }
+      #loadout #hero b {
+        font-size: 2.2cqw;
+      }
+      #loadout #battle {
+        margin-left: auto;
+        width: 30cqw;
+        font-size: 2cqw;
+      }
+      #shop {
+        position: absolute;
+        inset: 7cqw 0 0;
+        padding: 3cqw 4cqw;
+        text-align: center;
+        background: #0f0c18f5;
+      }
+      #items {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.4cqw;
+        margin: 2cqw 0 1cqw;
+      }
+      #items section {
+        background: linear-gradient(#31202b, #181522);
+        padding: 1.6cqw 1.2cqw;
+        border: 1px solid #ffffff26;
+      }
+      #items b {
+        display: block;
+        font-size: 2cqw;
+        margin: 0.8cqw 0;
+      }
+      #items svg {
+        width: 3.6cqw;
+        height: 3.6cqw;
+        stroke: #ff9e66;
+        fill: none;
+        stroke-width: 2;
+      }
+      #items span {
+        display: block;
+        font-size: 1.12cqw;
+        height: 3.8cqw;
+      }
+      #items i {
+        margin: 1cqw 0;
+      }
+      #items button {
+        width: 100%;
+        padding: 0.95cqw 0;
+        background: #ff603c;
+        border: 0;
+        color: #100b19;
+      }
+      #items button:disabled {
+        background: #413846;
+        color: #ccc2cc;
+        cursor: default;
+        box-shadow: none;
+      }
+      #receipt {
+        height: 2.9cqw;
+        font-size: 1.12cqw;
+        color: #ffcc73;
+      }
+      #badges {
+        display: flex;
+        gap: 1.2cqw;
+        justify-content: center;
+        margin-top: 1.2cqw;
+        font-size: 1cqw;
+      }
+      #badges span {
+        padding: 0.8cqw;
+        color: #958f9f;
+        border: 1px solid #ffffff26;
+      }
+      #badges .earned {
+        color: #49e9c2;
+        border-color: #49e9c2;
+      }
+      #warning {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        background: #360e19;
+        color: white;
+        padding: 0.3cqw;
+        font-size: 1cqw;
+      }
     </style>
   </head>
   <body>
     <main>
       <div id="arena"></div>
       <section id="home" class="screen">
-        <div class="tag">Single player • Rivalries • V3</div>
+        <div class="tag">The Hollow Crown &nbsp; / &nbsp; IV</div>
         <h1>Shadow<span>Combat</span></h1>
-        <small>CPU difficulty</small>
+        <button class="primary" id="story">Story mode</button>
+        <small>Quick fight difficulty</small>
         <div id="levels">
           <button>Easy</button><button>Normal</button><button>Hard</button><button>Expert</button
           ><button>Nightmare</button>
         </div>
-        <button class="primary" id="start">Choose fighters</button>
+        <button class="primary" id="start">Quick fight</button>
         <div id="record"></div>
       </section>
       <section class="screen" id="setup" hidden>
@@ -364,6 +657,38 @@
         <div class="side" id="cpu"></div>
         <div id="stages"></div>
         <button class="primary" id="go">Start fight</button>
+      </section>
+      <section class="screen" id="campaign" hidden>
+        <div id="ribbon">
+          <button id="leave">‹ Menu</button><strong>The Hollow Crown</strong>
+          <div id="rank"></div>
+          <div id="gold"></div>
+          <button id="forge">Upgrade shop</button>
+        </div>
+        <div id="map">
+          <nav id="route"></nav>
+          <div id="foe"></div>
+          <article>
+            <small id="place"></small>
+            <h3 id="chapter"></h3>
+            <div id="blurb"></div>
+            <div id="tip"></div>
+          </article>
+          <div id="loadout">
+            <button id="prev" aria-label="Previous hero">‹</button>
+            <div id="hero"></div>
+            <button id="next" aria-label="Next hero">›</button>
+            <button id="battle" class="primary">Fight</button>
+          </div>
+        </div>
+        <div id="shop" hidden>
+          <small>Upgrades apply to all six story fighters</small>
+          <h3>Upgrade shop</h3>
+          <div id="items"></div>
+          <div id="receipt" role="status"></div>
+          <small>Campaign achievements</small>
+          <div id="badges"></div>
+        </div>
       </section>
       <section class="screen" id="modal" hidden>
         <div id="label" class="tag"></div>
@@ -382,6 +707,7 @@
         ><span><kbd>Space</kbd>Dodge</span><span><kbd>R</kbd>Special</span
         ><span><kbd>Esc</kbd>Pause</span>
       </div>
+      <aside id="warning" hidden>Storage unavailable. Progress lasts for this session only.</aside>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

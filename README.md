@@ -1,6 +1,19 @@
-# Shadow Combat V3 • Rivalries
+# Shadow Combat V4 • The Hollow Crown
 
 A single-player desktop fighting game made with TypeScript, Phaser 3, Arcade Physics and Vite. Six fighters, six arenas and five CPU difficulties. Win two rounds to take the match. Each round lasts 60 seconds. More health wins on timeout and a draw repeats the round.
+
+
+## The Hollow Crown
+
+Choose Story Mode to travel through eight chapters with six selectable fighters. Select a chapter on the left and switch your fighter with the arrows at the bottom. You can change fighters between matches. Your progress, coins, level and purchases are shared across the roster. If the chosen fighter is the chapter rival, Kai takes the rival's place. The story has its own difficulty curve. The difficulty buttons on the title screen apply to Quick Fight.
+
+- You start with 75 coins. Open Upgrade Shop to spend them before your first match. All currency is earned inside the game.
+- Winning a new chapter gives 125 coins and 120 XP. First boss victories give 210 coins and 180 XP. Winning a replay gives 55 coins and 50 XP. A completed defeat gives 20 coins and 25 XP. Leaving mid-match gives no currency.
+- Every 120 XP grants a level and 3 additional starting HP, up to level 10. The four upgrade ranks cost 75, 135, 205 and 290 coins per item. Each rank grants 8 extra HP, 8% more base strike damage, 4 more stamina per second or 15 extra starting power, depending on the item.
+- Defeat Goro in chapter 3 by jumping when the orange bar is about three-quarters full. Leave Vesper's violet target zone in chapter 6. Omen uses both attacks in chapter 8 and speeds up at half health. Holding H reduces hazard damage to 2.
+- Achievements are displayed in the shop. Clear the first chapter, land a three-hit combo, parry five times, win a round at full health and defeat the final boss.
+- Story saves are automatic after purchases and completed matches. Use the same browser, browser profile and address or offline file path to continue. Browser storage can be cleared and does not sync across devices. Leaving a match discards the current round.
+- Quick Fight keeps the six original fighters, five difficulty levels and independent win record. Campaign bonuses and boss hazards only apply to Story Mode.
 
 ## Play immediately
 
@@ -24,7 +37,7 @@ npm run dev
 
 The first install requires internet. Open the Local address printed by Vite. If PowerShell blocks npm.ps1, select Command Prompt as the terminal. If npm cannot find package.json, open the correct directory.
 
-## Select a fighter
+## Select a fighter in Quick Fight
 
 Choose the CPU difficulty, then Choose Fighters. Click the arrows on either player card, or use Left/Right for your fighter and A/D for the CPU. Choosing the other fighter swaps sides. Click an arena preview or shuffle the matchup. Press Enter to start. The game remembers your picks and records in browser storage when available. Different local addresses or offline copies can have separate records.
 
@@ -61,10 +74,13 @@ Get close and tap F as each punch lands. Both punches must connect before the fi
 
 ## Source guide
 
+- src/story.ts contains campaign data, rewards, upgrade rules and boss hazards.
+- src/campaign.ts manages chapter selection, the shop and local saves.
+
 - src/roster.ts defines character stats, special attacks and stage names.
 - src/combat.ts controls attacks, stamina, damage and CPU decisions.
 - src/art.ts draws backgrounds, weather and animated fighters.
 - src/main.ts handles input, selection, physics, scoring, storage and HUD.
 - src/sound.ts generates effects using Web Audio. index.html defines the screens and styles.
-- npm test runs the combat tests. npm run build type-checks and creates dist. npm run preview serves that build. npm run offline refreshes Play.html after source changes.
+- npm test runs the combat and progression tests. npm run build type-checks and creates dist. npm run preview serves that build. npm run offline refreshes Play.html after source changes.
 - Third-party license texts for Phaser and Barlow are under licenses.
