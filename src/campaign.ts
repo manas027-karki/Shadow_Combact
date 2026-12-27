@@ -148,7 +148,13 @@ export class Campaign {
       (this.boss ? 'Boss ' : 'Chapter ') + number(this.selected) + '  /  ' + stages[c.stage]
     el('chapter').textContent = c.title
     el('blurb').textContent = c.story
-    el('tip').textContent = c.tip
+    el('tip').textContent = document.querySelector('main.compact')
+      ? c.tip
+          .replace('S + G', '↓ + Kick')
+          .replace(/\bG\b/g, 'Kick')
+          .replace(/\bH\b/g, 'Block')
+          .replace(/\bD\b/g, '→')
+      : c.tip
     const replay = this.selected < p.cleared
     el('battle').textContent =
       (replay ? 'Replay' : 'Fight') + '   +' + (replay ? 55 : this.boss ? 210 : 125) + ' coins'

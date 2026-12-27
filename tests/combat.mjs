@@ -241,3 +241,39 @@ test('V4 Omen alternates attacks and speeds up at half health', () => {
   assert.equal(h.bolt, true)
   assert.equal(a.hp, 98)
 })
+
+import { Contacts } from '../src/touch.ts'
+
+test('Touch: lifting a punch keeps the movement finger held', () => {
+  const contacts = new Contacts()
+  assert.equal(contacts.set(7, 'KeyD').down, 'KeyD')
+  assert.equal(contacts.set(9, 'KeyF').down, 'KeyF')
+  assert.equal(contacts.set(9).up, 'KeyF')
+  assert(contacts.has('KeyD'))
+  assert(!contacts.has('KeyF'))
+})
+test('Touch: only the last contact releases a shared button', () => {
+  const contacts = new Contacts()
+  contacts.set(2, 'KeyH')
+  assert.equal(contacts.set(4, 'KeyH').down, undefined)
+  assert.equal(contacts.set(2).up, undefined)
+  assert(contacts.has('KeyH'))
+  assert.equal(contacts.set(4).up, 'KeyH')
+  assert(!contacts.has('KeyH'))
+})
+test('Touch: sliding switches directions and repeat movement does not double tap', () => {
+  const contacts = new Contacts()
+  contacts.set(1, 'KeyA')
+  assert.deepEqual(contacts.set(1, 'KeyD'), { up: 'KeyA', down: 'KeyD' })
+  assert.deepEqual(contacts.set(1, 'KeyD'), {})
+  assert(!contacts.has('KeyA'))
+})
+test('Touch: pausing or cancelling clears every held action and tolerates late releases', () => {
+  const contacts = new Contacts()
+  contacts.set(1, 'KeyS')
+  contacts.set(2, 'KeyG')
+  contacts.reset()
+  assert(!contacts.has('KeyS') && !contacts.has('KeyG'))
+  assert.deepEqual(contacts.set(1), {})
+  assert.equal(contacts.set(1, 'KeyS').down, 'KeyS')
+})

@@ -1,6 +1,6 @@
-# Shadow Combat V4 • The Hollow Crown
+# Shadow Combat 4.1 • The Hollow Crown
 
-A single-player desktop fighting game made with TypeScript, Phaser 3, Arcade Physics and Vite. Six fighters, six arenas and five CPU difficulties. Win two rounds to take the match. Each round lasts 60 seconds. More health wins on timeout and a draw repeats the round.
+A single-player mobile and desktop fighting game made with TypeScript, Phaser 3, Arcade Physics and Vite. Six fighters, six arenas and five CPU difficulties. Win two rounds to take the match. Each round lasts 60 seconds. More health wins on timeout and a draw repeats the round.
 
 
 ## The Hollow Crown
@@ -15,16 +15,27 @@ Choose Story Mode to travel through eight chapters with six selectable fighters.
 - Story saves are automatic after purchases and completed matches. Use the same browser, browser profile and address or offline file path to continue. Browser storage can be cleared and does not sync across devices. Leaving a match discards the current round.
 - Quick Fight keeps the six original fighters, five difficulty levels and independent win record. Campaign bonuses and boss hazards only apply to Story Mode.
 
-## Play immediately
+## Playing on a phone
 
-Extract the ZIP into a new folder and double-click Play.html. The offline build includes all assets and works without a server. You need a keyboard. Sound starts after your first interaction.
+Open the deployed URL in a recent mobile browser. Landscape gives you a larger arena on most phones. Portrait works too. Use Full screen on the title screen if your browser offers it. Rotating the phone or switching apps during a round pauses the match. Tap Resume to continue.
 
-## Upgrade an existing project
+- Hold the left or right arrow to walk. Slide your thumb between directions. Tap up to jump and hold down to duck. Double-tap right to dash or left to dodge.
+- Use your other thumb to punch, kick or block. Tap Block just before impact to parry. Release it to recover stamina. The Dodge button also evades.
+- Hold down and tap Punch for an uppercut or Kick for a sweep. Land two punches and follow with Punch or Kick to finish a combo.
+- The Special and Eclipse buttons light up when available. Both require full power. Special costs 40 stamina. Eclipse costs 30 stamina and requires 35 HP or less. You can use it once per round.
+- Use Controls on the title screen to see the guide. On short screens you can scroll through the chapter list and shop. Touch controls appear on touch devices and small windows. Keyboard controls remain active.
 
-1. Open the existing folder containing package.json in VS Code. Save or commit any work you want to keep. If using Git, run `git switch -c version-3` from the branch containing your current game.
-2. Copy src, tests, index.html and Play.html from the extracted V3 folder into that project. Replace matching files. Include the new src/roster.ts. If you modified any of the original files, merge your changes with V3 in VS Code. The dependency list is unchanged.
-3. For the original project you may also copy README.md, package.json and package-lock.json to update the docs and version number. Keep the existing .git folder.
-4. Run `npm run dev` and open the Local URL. If dependencies are missing, run `npm ci` first. Stop with Ctrl+C.
+## Deploying with Vercel
+
+1. Extract the archive. The project root is the folder with package.json and index.html.
+2. For an existing V4 repository, keep your .git directory and save your current work before copying the contents over. Include the new src/touch.ts and src/mobile.css files. Merge any local edits you made to V4.
+3. Push the project contents to the GitHub repository linked to Vercel. For a new repository, import it as a project in Vercel. Choose the folder containing package.json as the root.
+4. The included vercel.json sets the Vite framework, npm run build and dist output. No environment variables or database are required.
+5. Open the production URL on your phone. Start Quick Fight, hold Right while pressing Punch, rotate the device, then resume. Check Story Mode and the shop. Saves from another device, offline file or preview domain stay separate. Use the same production URL and browser profile for future updates.
+
+## Offline desktop play
+
+Extract the ZIP and open Play.html in a desktop browser. For phones, use the deployed URL. Sound starts after interaction.
 
 ## Fresh VS Code setup
 
@@ -52,7 +63,7 @@ Choose the CPU difficulty, then Choose Fighters. Click the arrows on either play
 
 The selection card compares walking speed, normal strike power and stamina recovery. Stage choice changes scenery and weather. Storm Temple includes a brief lightning flash. All stages use the same playable space.
 
-## Controls
+## Keyboard controls
 
 | Input | Move |
 | --- | --- |
@@ -80,6 +91,7 @@ Get close and tap F as each punch lands. Both punches must connect before the fi
 - src/roster.ts defines character stats, special attacks and stage names.
 - src/combat.ts controls attacks, stamina, damage and CPU decisions.
 - src/art.ts draws backgrounds, weather and animated fighters.
+- src/touch.ts tracks simultaneous pointer contacts. src/mobile.css adapts menus and fighting controls to the viewport.
 - src/main.ts handles input, selection, physics, scoring, storage and HUD.
 - src/sound.ts generates effects using Web Audio. index.html defines the screens and styles.
 - npm test runs the combat and progression tests. npm run build type-checks and creates dist. npm run preview serves that build. npm run offline refreshes Play.html after source changes.

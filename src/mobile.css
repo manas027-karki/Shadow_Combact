@@ -1,0 +1,816 @@
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+main {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  touch-action: manipulation;
+}
+#pad,
+#matchInfo,
+#expand,
+.compact #keys,
+.compact .playing #expand {
+  display: none;
+}
+main.compact {
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --h: calc(100dvh - var(--top) - var(--bottom));
+  --w: calc(100vw - 2 * var(--side));
+  --type: clamp(11px, 1.52vw, 16px);
+  --btn: clamp(38px, 10dvh, 54px);
+  height: var(--h);
+  width: var(--w);
+  margin: var(--top) var(--side) var(--bottom);
+  aspect-ratio: auto;
+  overflow: visible;
+  font-size: var(--type);
+  letter-spacing: 0.04em;
+}
+.compact #arena {
+  pointer-events: none;
+}
+.compact[data-view='menu'] #arena,
+.compact[data-view='map'] #arena {
+  inset: calc(-1 * var(--top)) calc(-1 * var(--side)) auto;
+  width: 100vw;
+  height: 100dvh;
+}
+.compact canvas {
+  object-fit: cover;
+  object-position: 70% center;
+}
+.compact .screen {
+  font-size: var(--type);
+  letter-spacing: 0.05em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.compact small,
+.compact .tag,
+.compact #record,
+.compact #rank,
+.compact #place,
+.compact #route span,
+.compact #receipt {
+  font-size: var(--type);
+  letter-spacing: 0.06em;
+}
+.compact button {
+  min-height: var(--btn);
+  letter-spacing: 0.05em;
+}
+.compact .primary {
+  font-size: clamp(19px, 2.8vw, 30px);
+  line-height: 1;
+  min-height: calc(var(--btn) + 5px);
+}
+.compact #expand {
+  display: block;
+}
+.compact #tools {
+  top: 10px;
+  right: 0;
+  font-size: max(10px, 0.92em);
+  gap: 6px;
+}
+.compact #tools button,
+.compact #ribbon button,
+.compact #cancel,
+.compact #random {
+  padding: 0 12px;
+}
+.compact #home {
+  padding: 0 0 0 3vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: flex-start;
+}
+.compact h1 {
+  font-size: min(13vw, 26dvh);
+  margin: 1.5dvh 0 3dvh;
+}
+.compact #story,
+.compact #start,
+.compact #levels {
+  width: min(46vw, 480px);
+  flex-shrink: 0;
+}
+.compact #levels {
+  gap: 4px;
+  margin: 1.2dvh 0;
+}
+.compact #levels button {
+  flex: 1 0 auto;
+  width: auto;
+  padding: 0 2px;
+  font-size: clamp(10px, 1.35vw, 14px);
+  letter-spacing: 0;
+}
+.compact #story {
+  margin-bottom: 2.4dvh;
+}
+.compact #record {
+  margin-top: 1.5dvh;
+}
+.compact #modal {
+  z-index: 3;
+  padding: 14px;
+  justify-content: safe center;
+  background: #0d0b16f7;
+  box-shadow: 0 0 0 100vmax #0d0b16f7;
+}
+.compact #modal p {
+  max-width: 600px;
+  font-size: clamp(14px, 1.9vw, 19px);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.compact #modal b {
+  color: #fff3d9;
+}
+.compact #modal h2 {
+  font-size: clamp(42px, 10dvh, 76px);
+  margin: 14px 0;
+}
+.compact #modal button {
+  width: min(80%, 280px);
+  flex-shrink: 0;
+}
+.compact #back {
+  margin-top: 10px;
+}
+.compact #warning {
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* Fighter and stage selection */
+.compact[data-view='select'] #arena {
+  height: min(100%, 56.25vw);
+}
+.compact[data-view='select'] canvas {
+  object-fit: contain;
+  object-position: center top;
+}
+.compact #setup {
+  display: grid;
+  grid-template-columns: 26% 1fr 26%;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 6px;
+  padding: 5px 0;
+  align-items: center;
+  background: linear-gradient(#080711df, transparent 26%, transparent 50%, #0c0a17 72%);
+}
+.compact #setup > * {
+  position: static;
+}
+.compact #setup h3 {
+  font-size: clamp(20px, 3.4vw, 34px);
+  margin: 0;
+}
+.compact #cancel {
+  justify-self: start;
+}
+.compact #random {
+  justify-self: end;
+}
+.compact #setup .side {
+  width: 100%;
+  padding: 5px;
+  align-self: center;
+}
+.compact .side strong {
+  font-size: clamp(20px, 3.2vw, 34px);
+}
+.compact .side button,
+.compact #loadout button:not(.primary) {
+  padding: 0;
+  width: clamp(37px, 5.6vw, 50px);
+  font: 700 26px/1 Barlow;
+}
+.compact .side header {
+  margin: 3px 0;
+}
+.compact .side em,
+.compact .side b,
+.compact .side label {
+  font-size: max(10px, 0.93em);
+  margin: 3px 0;
+  letter-spacing: 0.02em;
+}
+.compact .side i {
+  width: 60%;
+  height: 4px;
+}
+.compact #stages {
+  width: 100%;
+  grid-column: 1/-1;
+  gap: 6px;
+  padding: 3px;
+}
+.compact #stages button {
+  flex: 1;
+  height: clamp(48px, 14dvh, 106px);
+}
+.compact #stages span {
+  font-size: max(10px, 0.9em);
+  padding: 4px 0;
+  letter-spacing: 0;
+}
+.compact #go {
+  grid-column: 1/-1;
+  justify-self: center;
+  width: min(100%, 320px);
+}
+.compact #vs {
+  font-size: clamp(32px, 6vw, 76px);
+}
+
+/* Story and upgrades */
+.compact #campaign {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.compact #ribbon {
+  padding: 4px;
+  gap: 8px;
+  height: auto;
+  justify-content: space-between;
+  flex: none;
+}
+.compact #ribbon strong {
+  font-size: 2.9vw;
+}
+.compact #rank {
+  min-width: 0;
+}
+.compact #map {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 29% 1fr 23%;
+  grid-template-rows: 1fr auto;
+  gap: 10px;
+  padding: 8px 2px;
+}
+.compact #map > *,
+.compact #shop {
+  position: static;
+  width: auto;
+}
+.compact #route {
+  overscroll-behavior: contain;
+  grid-row: 1/3;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  gap: 5px;
+}
+.compact #route button {
+  height: auto;
+  flex: 1 0 46px;
+}
+.compact #route em {
+  font-size: 20px;
+  margin: 0 9px;
+  width: auto;
+}
+.compact #route small,
+.compact #foe small,
+.compact #hero small {
+  font-size: max(10px, 0.85em);
+}
+.compact article {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  padding: 4px 6px;
+}
+.compact #chapter,
+.compact #shop h3 {
+  font-size: clamp(32px, 4.4vw, 58px);
+  margin: 7px 0;
+}
+.compact #blurb,
+.compact #tip,
+.compact #items span {
+  font-size: clamp(13px, 1.73vw, 18px);
+  line-height: 1.34;
+}
+.compact #tip {
+  padding: 7px;
+  margin-top: 8px;
+}
+.compact #foe {
+  grid-column: 3;
+  align-self: end;
+  background: #100e19c9;
+  padding: 5px;
+}
+.compact #foe b,
+.compact #loadout #hero b,
+.compact #items b {
+  font-size: clamp(19px, 2.6vw, 32px);
+}
+.compact #loadout {
+  grid-column: 2/4;
+  padding-top: 6px;
+}
+.compact #loadout #hero {
+  width: 30%;
+}
+.compact #loadout #battle {
+  width: 43%;
+  font-size: clamp(16px, 2.7vw, 30px);
+}
+.compact #shop {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 8px;
+}
+.compact #items {
+  margin: 10px 0;
+  gap: 8px;
+}
+.compact #items section {
+  padding: 8px;
+}
+.compact #items svg {
+  width: 32px;
+  height: 32px;
+}
+.compact #items span {
+  height: auto;
+  min-height: 3.1em;
+}
+.compact #receipt {
+  height: auto;
+  margin-bottom: 14px;
+  color: #ffcc73;
+}
+.compact #badges {
+  flex-wrap: wrap;
+  font-size: var(--type);
+}
+.compact #badges span {
+  padding: 8px;
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  .compact .side label,
+  .compact .side b:last-child {
+    display: none;
+  }
+  .compact h1 {
+    font-size: min(11vw, 20dvh);
+  }
+}
+
+/* Keep the entire playable floor visible, with controls below it. */
+.compact[data-view='fight'] {
+  --unit: clamp(44px, min(13.6dvh, 8vw), 78px);
+  --deck: calc(2 * var(--unit) + 20px);
+  --field: min(46.6cqw, calc(var(--h) - var(--deck)));
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.compact[data-view='fight']::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--side));
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #100f19 10%, #100f1980 65%),
+    var(--scene) center/cover;
+  filter: blur(12px);
+}
+.compact[data-view='fight'] #arena {
+  position: relative;
+  inset: auto;
+  height: var(--field);
+  overflow: hidden;
+  flex: none;
+}
+.compact[data-view='fight'] canvas {
+  object-fit: contain;
+  height: 120.5%;
+  object-position: top center;
+}
+.compact #pad {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 2%;
+  height: var(--deck);
+  flex: none;
+  background: linear-gradient(#171421, #100f19);
+  box-shadow: 0 0 0 1px #ffffff14;
+  touch-action: none;
+}
+.compact #pad button {
+  --ink: #fff1d9;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(#383341, #221f2c);
+  border: 1px solid #ffffff40;
+  border-bottom-width: 3px;
+  border-radius: 27%;
+  color: var(--ink);
+  font: italic 900 clamp(11px, calc(0.235 * var(--unit)), 18px)/1 'Barlow Condensed';
+  gap: 2px;
+  min-height: 0;
+  height: var(--unit);
+  width: calc(var(--unit) * 1.19);
+  touch-action: none;
+  box-shadow: 0 3px 0 #080811;
+  letter-spacing: 0.035em;
+}
+.compact #pad svg {
+  width: 46%;
+  height: 46%;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.1;
+  pointer-events: none;
+}
+.compact #actions,
+.compact #directions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px;
+}
+.compact #directions {
+  grid-template-areas: 'a w d' 'a s d';
+  align-items: center;
+  gap: 3px;
+}
+.compact #directions button {
+  width: var(--unit);
+  border-radius: 32%;
+}
+.compact #directions button:first-child {
+  grid-area: a;
+  height: calc(var(--unit) * 1.3);
+}
+.compact #directions button:nth-child(3) {
+  grid-area: d;
+  height: calc(var(--unit) * 1.3);
+}
+.compact #directions svg {
+  width: 66%;
+  height: 66%;
+  stroke-width: 3;
+}
+.compact #pad [data-key='KeyF'],
+.compact #pad [data-key='KeyG'] {
+  --ink: #190e1b;
+  background: linear-gradient(#ff865c, #ff5436);
+  border-color: #ffa882 #f95831 #ac3024;
+}
+.compact #pad [data-key='KeyH'] {
+  --ink: #55f4d6;
+  border-color: #41cdb58c;
+}
+.compact #pad [data-key='KeyR'],
+.compact #pad [data-key='KeyT'] {
+  --ink: #c4b8ab;
+  background: #201e2b;
+}
+.compact #pad button.ready {
+  --ink: #201523;
+  background: #ffce72;
+  border-color: #ffe9bc;
+  box-shadow: 0 0 16px #ffa04780;
+}
+.compact #pad button.held {
+  color: #171421;
+  background: #fff1d9;
+  border-color: #fff1d9;
+  transform: translateY(2px);
+  box-shadow: 0 0 12px #fff1d949;
+}
+.compact #tools.playing {
+  position: absolute;
+  top: calc(50% + var(--field) / 2);
+  transform: translate(50%, -50%);
+  right: 50%;
+  max-width: 24%;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 5px;
+}
+.compact #tools.playing button {
+  font-size: clamp(10px, 1.25vw, 14px);
+  padding: 0 8px;
+  min-height: min(var(--btn), var(--unit));
+}
+@media (orientation: landscape) and (max-width: 590px) {
+  .compact #pad {
+    padding: 0;
+  }
+  .compact #tools.playing {
+    right: 54%;
+  }
+  .compact #ribbon strong {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  main.compact {
+    --btn: clamp(42px, 6dvh, 56px);
+    --type: clamp(11px, 3vw, 16px);
+  }
+  .compact[data-view='menu'] #arena {
+    height: 65dvh;
+  }
+  .compact[data-view='menu'] canvas {
+    object-position: 83% center;
+  }
+  .compact #home {
+    padding: 0 1.5vw 3dvh;
+    align-items: stretch;
+    justify-content: safe flex-end;
+    background: linear-gradient(transparent 24%, #090812a6 42%, #080810 63%);
+    box-shadow: 0 18dvh 0 5vw #080810;
+  }
+  .compact[data-view='map'] canvas {
+    object-position: 95% center;
+  }
+  .compact #home::before {
+    content: '';
+    min-height: 80px;
+    flex: 1 0 80px;
+  }
+  .compact #home .tag,
+  .compact h1 {
+    text-shadow: 0 2px 8px #130c1a;
+  }
+  .compact h1 {
+    font-size: min(20vw, 11.5dvh);
+    margin: 1.4dvh 0 3dvh;
+  }
+  .compact #story,
+  .compact #start,
+  .compact #levels {
+    width: 100%;
+  }
+  .compact #levels button {
+    font-size: clamp(10px, 2.8vw, 16px);
+  }
+  .compact .primary {
+    font-size: clamp(22px, 5.6vw, 32px);
+  }
+  .compact #record {
+    text-align: center;
+  }
+  .compact #tools {
+    left: 0;
+    justify-content: center;
+  }
+  .compact #tools button {
+    padding: 0 9px;
+  }
+  .compact[data-view='select'] #arena {
+    top: calc(var(--btn) + 10px);
+    height: 56.25cqw;
+  }
+  .compact #setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: var(--btn) 34cqw auto auto auto;
+    align-content: start;
+    background: linear-gradient(#080810 5%, transparent 19%, #080810 42%);
+    gap: 8px;
+  }
+  .compact #setup #cancel,
+  .compact #setup #random {
+    padding: 0 8px;
+  }
+  .compact #setup h3 {
+    grid-area: 1/1/2/3;
+    font-size: clamp(17px, 4.9vw, 28px);
+    pointer-events: none;
+  }
+  .compact #setup #cancel {
+    grid-area: 1/1;
+  }
+  .compact #setup #random {
+    grid-area: 1/2;
+  }
+  .compact #setup #vs {
+    grid-area: 2/1/3/3;
+  }
+  .compact #setup .side {
+    align-self: stretch;
+    padding: clamp(6px, 1.4dvh, 14px) 5px;
+  }
+  .compact #you {
+    grid-area: 3/1;
+  }
+  .compact #cpu {
+    grid-area: 3/2;
+  }
+  .compact .side strong {
+    font-size: clamp(20px, 5.5vw, 34px);
+  }
+  .compact .side button {
+    width: 26%;
+  }
+  .compact .side label {
+    margin: 6px 0;
+  }
+  .compact #stages {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .compact #stages button {
+    width: 100%;
+    height: clamp(55px, 10dvh, 106px);
+  }
+  .compact #go {
+    width: 100%;
+  }
+  .compact #ribbon {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    padding: 6px 0;
+  }
+  .compact #ribbon strong {
+    display: none;
+  }
+  .compact #rank {
+    grid-area: 2/1/3/4;
+  }
+  .compact #gold {
+    justify-self: center;
+  }
+  .compact #map {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 8px;
+  }
+  .compact #route {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-row: 1;
+    max-height: 31dvh;
+  }
+  .compact #route button {
+    min-height: 46px;
+  }
+  .compact #route em {
+    margin: 0 6px;
+    font-size: 18px;
+  }
+  .compact #route span {
+    font-size: clamp(10px, 2.8vw, 15px);
+    letter-spacing: 0.01em;
+  }
+  .compact #route small {
+    font-size: 0.86em;
+  }
+  .compact #foe {
+    grid-area: 2/1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+  }
+  .compact article {
+    grid-area: 3/1;
+    background: #0d0c16b0;
+    padding: 8px;
+  }
+  .compact #blurb,
+  .compact #tip,
+  .compact #items span {
+    font-size: clamp(14px, 3.8vw, 18px);
+  }
+  .compact #chapter {
+    font-size: clamp(32px, 9vw, 48px);
+  }
+  .compact #loadout {
+    grid-area: 4/1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .compact #loadout #hero {
+    width: 48%;
+  }
+  .compact #loadout #battle {
+    width: 100%;
+    font-size: 22px;
+  }
+  .compact #items {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .compact[data-view='fight'] {
+    --unit: clamp(45px, min(15.5vw, 10dvh), 79px);
+    --deck: calc(3 * var(--unit) + 38px);
+  }
+  .compact #matchInfo {
+    display: block;
+    font: italic 900 clamp(19px, 5.5vw, 30px) 'Barlow Condensed';
+    text-align: center;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .compact #tools.playing {
+    position: static;
+    order: 1;
+    max-width: none;
+    transform: none;
+    margin-top: 10px;
+  }
+  .compact #tools.playing button {
+    font-size: 12px;
+    padding: 0 18px;
+  }
+  .compact #pad {
+    padding: 0 1.5%;
+  }
+  .compact #actions {
+    grid-template-columns: repeat(2, auto);
+    gap: 7px;
+  }
+  .compact #actions [data-key='KeyF'],
+  .compact #actions [data-key='KeyG'] {
+    grid-row: 2;
+  }
+  .compact #actions [data-key='KeyH'] {
+    grid-area: 3/1;
+  }
+  .compact #actions [data-key='Space'] {
+    grid-area: 3/2;
+  }
+  .compact #directions button {
+    height: calc(var(--unit) * 1.13);
+  }
+}
+
+@media (orientation: portrait) and (max-height: 670px) {
+  .compact #setup .side label {
+    display: none;
+  }
+  .compact #setup .side b {
+    margin: 2px 0;
+  }
+  .compact #stages button {
+    height: 52px;
+  }
+  .compact #setup {
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .compact #setup {
+    gap: 3px;
+  }
+  .compact #setup .side {
+    padding: 3px;
+  }
+  .compact #tools {
+    gap: 4px;
+  }
+  .compact #tools button {
+    padding: 0 7px;
+  }
+  .compact #home {
+    padding-left: 0;
+  }
+  .compact #story,
+  .compact #start,
+  .compact #levels {
+    width: 49vw;
+  }
+}
+@media (orientation: landscape) and (max-width: 500px) {
+  .compact #tools.playing {
+    flex-direction: column-reverse;
+    align-items: center;
+    max-width: 18%;
+  }
+  .compact #tools.playing button {
+    padding: 0 2px;
+    letter-spacing: 0;
+  }
+}
